@@ -73,3 +73,70 @@ test('re-import keeps progress', async () => {
   await importPack(good())
   expect((await db.get('progress', 'cn')).done).toEqual({ 0: 1 })
 })
+
+test('failed re-import leaves earlier good audio intact', async () => {
+  await importPack(good())
+  const db = await getDB()
+  const bad = zip({
+    'manifest.json': JSON.stringify(manifest),
+    'plans/cn-7.json': JSON.stringify(plan),
+    'audio/a.mp3': new Uint8Array(10),
+  })
+  await expect(importPack(bad)).rejects.toThrow(/cn-1/)
+  expect(await db.count('audio')).toBe(1)
+  expect((await db.get('audio', 'audio/a.mp3')).size).toBe(1000)
+})
+
+test('rollback after audio write failure keeps pre-existing audio and rethrows original', async () => {
+  await importPack(good())
+  const db = await getDB()
+  const m2 = { ...manifest, id: 'g2' }
+  const p2 = { ...piece, id: 'cn-2', audio: 'audio/b.mp3' }
+  const plan2 = { ...plan, id: 'cn-8', weeks: [{ week: 1, days: [{ day: 1, items: [{ pieceId: 'cn-2', times: 1 }] }] }] }
+  const pack = zip({
+    'manifest.json': JSON.stringify({ ...m2, plans: ['cn-8'] }),
+    'plans/cn-8.json': JSON.stringify(plan2),
+    'pieces/cn-2.json': JSON.stringify({ ...p2, audio: 'audio/a.mp3', lines: [{ audio: 'audio/b.mp3' }] }),
+    'audio/a.mp3': new Uint8Array(1000).fill(1),
+    'audio/b.mp3': new Uint8Array(5),
+  })
+  const origPut = db.put.bind(db)
+  const spy = (store, v, k) => {
+    if (k === 'audio/b.mp3') throw new Error('quota')
+    return origPut(store, v, k)
+  }
+  const real = await getDB()
+  real.put = spy
+  await expect(importPack(pack)).rejects.toThrow('quota')
+  expect(await real.getKey('audio', 'audio/a.mp3')).toBe('audio/a.mp3')
+  expect(await real.getKey('audio', 'audio/b.mp3')).toBeUndefined()
+})
+
+test('ignores __MACOSX and dotfile entries', async () => {
+  const p = zip({
+    '__MACOSX/._manifest.json': 'garbage',
+    'plans/.hidden.json': 'garbage',
+    'manifest.json': JSON.stringify(manifest),
+    'plans/cn-7.json': JSON.stringify(plan),
+    'pieces/cn-1.json': JSON.stringify(piece),
+    'audio/a.mp3': new Uint8Array(10).fill(1),
+    'audio/.DS_Store': new Uint8Array(3),
+  })
+  await importPack(p)
+  const db = await getDB()
+  expect(await db.count('audio')).toBe(1)
+})
+
+test('validation failure writes zero audio', async () => {
+  const bad = zip({
+    'manifest.json': JSON.stringify(manifest),
+    'plans/cn-7.json': JSON.stringify(plan),
+    'audio/a.mp3': new Uint8Array(10),
+  })
+  const db = await getDB()
+  let puts = 0
+  const orig = db.put.bind(db)
+  db.put = (...a) => { puts++; return orig(...a) }
+  await expect(importPack(bad)).rejects.toThrow(/cn-1/)
+  expect(puts).toBe(0)
+})
