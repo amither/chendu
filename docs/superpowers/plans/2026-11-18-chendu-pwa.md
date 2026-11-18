@@ -2088,6 +2088,9 @@ watch(
     stopAll()
     lastRecording.value = null
     piece.value = item.value ? await store.getPiece(item.value.pieceId) : null
+    // Resolve audio URLs now so the play tap can start audio synchronously
+    // (iOS drops the user gesture across an IndexedDB await).
+    if (piece.value) await player.prepare(piece.value)
   },
   { immediate: true },
 )
@@ -2149,7 +2152,7 @@ async function markRead() {
 }
 
 onUnmounted(() => {
-  player.stop()
+  player.dispose()
   recording.value?.stop()
 })
 </script>
@@ -2527,7 +2530,7 @@ async function removeMonth(m) {
 }
 
 onMounted(refresh)
-onUnmounted(() => player.stop())
+onUnmounted(() => player.dispose())
 </script>
 
 <template>
