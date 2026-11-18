@@ -199,13 +199,13 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.reader { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+.reader { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: hidden; }
 .reader .topbar { flex: none; }
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 260px; gap: 28px; align-items: stretch; }
 @media (orientation: portrait) {
   .body { display: flex; flex-direction: column; gap: 16px; }
   .text { flex: 1; min-height: 0; }
-  .actions { flex: none; flex-direction: row !important; flex-wrap: wrap; }
+  .actions { flex: none; flex-direction: row !important; flex-wrap: wrap; align-self: stretch; }
   .actions button { flex: 1 1 40%; }
 }
 .text { min-height: 0; overflow-y: auto; }
