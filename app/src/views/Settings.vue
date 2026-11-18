@@ -21,6 +21,7 @@ async function onPack(e) {
   try {
     const m = await importPack(file, (s) => (importStatus.value = s))
     await store.load()
+    resetPicks()
     importStatus.value = `导入成功：${m.title}`
   } catch (err) {
     importStatus.value = `导入失败：${err.message}`
