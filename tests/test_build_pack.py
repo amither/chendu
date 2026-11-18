@@ -50,6 +50,16 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(plan["weeks"][0]["week"], 1)
         self.assertEqual(plan["weeks"][0]["days"][1], {"day": 2, "items": [{"pieceId": "cn-1172", "times": 1}]})
 
+    def test_times_clamped_to_1_2(self):
+        import copy
+        week = copy.deepcopy(WEEK)
+        rec = week["weeks"][0]["days"][0]["records"][0]
+        rec["total_times"] = "8"
+        week["weeks"][0]["days"][1]["records"][0]["total_times"] = "0"
+        plan = bp.build_plan("cn", 7, [week], "cn")
+        self.assertEqual(plan["weeks"][0]["days"][0]["items"][0]["times"], 2)
+        self.assertEqual(plan["weeks"][0]["days"][1]["items"][0]["times"], 1)
+
     def test_text_plan_uses_cnt_prefix(self):
         plan = bp.build_plan("cn", 8, [WEEK], "cnt")
         self.assertEqual(plan["weeks"][0]["days"][0]["items"][0]["pieceId"], "cnt-1172")

@@ -34,7 +34,7 @@ def build_plan(subject, source_id, week_files, prefix):
         for w in wf["weeks"]:
             weeks.append({"week": int(w["week"]), "days": [
                 {"day": int(d["day"]),
-                 "items": [{"pieceId": f"{prefix}-{r[key]}", "times": int(r["total_times"])} for r in d["records"]]}
+                 "items": [{"pieceId": f"{prefix}-{r[key]}", "times": max(1, min(2, int(r["total_times"])))} for r in d["records"]]}
                 for d in w["days"]]})
     weeks.sort(key=lambda w: w["week"])
     if subject == "cn":
