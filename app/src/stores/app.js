@@ -15,6 +15,14 @@ export const useAppStore = defineStore('app', () => {
   const settings = ref({ pinyin: true })
   const loaded = ref(false)
   const pieceCache = new Map()
+  const today = ref(dateKey())
+  const refreshToday = () => { today.value = dateKey() }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshToday()
+    })
+    setInterval(refreshToday, 60_000)
+  }
 
   async function load() {
     const db = await getDB()
@@ -30,6 +38,10 @@ export const useAppStore = defineStore('app', () => {
       if (!p || !plans.value[p.planId] || !dayItems(plans.value[p.planId], p.week, p.day).length) {
         const first = plansFor(subject)[0]
         if (first) await setPlan(subject, first.id)
+        else if (p) {
+          delete progress.value[subject]
+          await db.delete('progress', subject)
+        }
       }
     }
     loaded.value = true
@@ -70,17 +82,18 @@ export const useAppStore = defineStore('app', () => {
     const { progress: next, dayComplete } = recordRead(plain(p), plans.value[p.planId], index)
     await saveProgress(next)
     if (dayComplete) {
-      const today = dateKey()
-      const entry = markCheckin(checkins.value[today], today, subject)
-      checkins.value[today] = entry
+      refreshToday()
+      const day = today.value
+      const entry = markCheckin(checkins.value[day], day, subject)
+      checkins.value[day] = entry
       await (await getDB()).put('checkins', plain(entry))
     }
     return { dayComplete, finished: next.finished }
   }
 
-  const streakOf = (subject) => streak(checkins.value, subject, dateKey())
+  const streakOf = (subject) => streak(checkins.value, subject, today.value)
   const stars = () => starCount(checkins.value)
-  const todayEntry = () => checkins.value[dateKey()]
+  const todayEntry = () => checkins.value[today.value]
 
   async function setSetting(key, value) {
     settings.value[key] = value

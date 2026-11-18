@@ -19,6 +19,7 @@ const playing = ref(false)
 const recording = ref(null) // handle from startRecording
 const lastRecording = ref(null) // Blob
 const micError = ref('')
+const micDenied = ref(false)
 const celebrate = ref('') // '', 'done', 'star'
 const busy = ref(false)
 const starting = ref(false)
@@ -63,7 +64,8 @@ function stopAll() {
 
 async function togglePlay() {
   if (playing.value) return stopAll()
-  if (recording.value) await toggleRecord()
+  // Don't await: play() must start inside the tap gesture (iOS).
+  if (recording.value) toggleRecord().catch(() => {})
   const my = ++playToken
   playing.value = true
   try {
@@ -94,7 +96,8 @@ async function toggleRecord() {
   try {
     recording.value = await startRecording()
     micError.value = ''
-  } catch {
+  } catch (e) {
+    if (e?.name === 'NotAllowedError') micDenied.value = true
     micError.value = '没有麦克风权限：请家长到 iPad 设置 → Safari → 麦克风 里允许'
   } finally {
     starting.value = false
@@ -187,7 +190,7 @@ onUnmounted(() => {
 
       <section class="actions">
         <button @click="togglePlay">{{ playing ? '⏹ 停止' : '▶ 听范读' }}</button>
-        <button :disabled="!canRecord" :class="{ rec: recording }" @click="toggleRecord">
+        <button :disabled="!canRecord || micDenied" :class="{ rec: recording }" @click="toggleRecord">
           {{ recording ? '⏺ 录音中…点击结束' : '🎙 录一遍' }}
         </button>
         <button :disabled="!lastRecording" @click="playMine">👂 听我读的</button>
@@ -220,5 +223,10 @@ onUnmounted(() => {
 .zh { font-size: 22px; margin: 4px 0 0; white-space: pre-line; }
 .error { color: #c0392b; font-size: 18px; }
 .celebrate { text-align: center; padding-top: 120px; font-size: 32px; }
-.celebrate .big { font-size: 160px; }
+.celebrate .big { font-size: 160px; animation: pop-in 0.6s ease-out; }
+@keyframes pop-in {
+  0% { transform: scale(0.3); opacity: 0; }
+  70% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
 </style>

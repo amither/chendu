@@ -12,12 +12,13 @@ function ignored(name) {
 // caller skip entries cheaply (their data is dropped, not buffered).
 async function readZip(blob, wanted, onEntry) {
   const queue = []
+  let zipError = null
   const unzip = new Unzip((file) => {
     if (file.name.endsWith('/') || ignored(file.name)) return
     const keep = wanted(file.name)
     const chunks = []
     file.ondata = (err, chunk, final) => {
-      if (err) throw err
+      if (err) { zipError ??= err; return }
       if (keep) chunks.push(chunk)
       if (final) queue.push({ name: file.name, data: keep ? new Blob(chunks) : null })
     }
@@ -31,11 +32,16 @@ async function readZip(blob, wanted, onEntry) {
     for (;;) {
       const { done, value } = await reader.read()
       unzip.push(done ? new Uint8Array(0) : value, done)
+      if (zipError) throw zipError
       while (queue.length) {
         const e = queue.shift()
         await onEntry(e.name, e.data)
       }
-      if (done) { finished = true; return }
+      if (done) {
+        if (zipError) throw zipError
+        finished = true
+        return
+      }
     }
   } finally {
     if (!finished) reader.cancel().catch(() => {})

@@ -9,4 +9,11 @@ export const applyUpdate = registerSW({
   onNeedRefresh() {
     needRefresh.value = true
   },
+  // An installed PWA is rarely reloaded: look for updates whenever it resumes.
+  onRegisteredSW(_url, registration) {
+    if (!registration || typeof document === 'undefined') return
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registration.update().catch(() => {})
+    })
+  },
 })

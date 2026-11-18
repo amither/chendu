@@ -91,3 +91,13 @@ test('setPlan rejects a position that does not exist', async () => {
   await expect(s.setPlan('cn', 'cn-31', 5, 5)).rejects.toThrow()
   expect(s.progress.cn).toMatchObject({ planId: 'cn-7', week: 1, day: 1 })
 })
+
+test('load drops progress whose plan is gone and has no replacement', async () => {
+  const db = await getDB()
+  await db.delete('plans', 'en-1')
+  await db.put('progress', { subject: 'en', planId: 'en-1', week: 1, day: 1, done: {}, finished: false })
+  const s = useAppStore()
+  await s.load()
+  expect(s.progress.en).toBeUndefined()
+  expect(await db.get('progress', 'en')).toBeUndefined()
+})

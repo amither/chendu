@@ -19,7 +19,7 @@ WEEK = {"weeks": [{"week": "1", "days": [
 
 POEM = {
     "poem_id": 1172, "poem_title": "咏鹅", "author_name": "骆宾王", "dynasty": "唐代", "form_title": "诗",
-    "audio_url": "https://xdimgs.xd6.cn/audio/xsc/poems/content/a_1172.mp3",
+    "audio_url": "https://cdn.example/audio/xsc/poems/content/a_1172.mp3",
     "content_detail": json.dumps([{"z": [{"c": "鹅", "p": "é"}, {"c": "，", "p": ""}]}]),
     "detail_list": [
         {"type": 2, "info_json": json.dumps(["鹅，弯曲着脖子向天高歌。"]), "audio_url": None},
@@ -29,7 +29,7 @@ POEM = {
 
 PROSE = {"id": 104688, "title": "Apple Apple I Love You", "title_translate": "苹果苹果我爱你",
          "sentence_list": [{"sentence_content": "Apple round, apple red,\n", "translate": "苹果圆，苹果红，",
-                            "audio": "https://xdimgs.xd6.cn/situational/prose/s_1.mp3"}]}
+                            "audio": "https://cdn.example/situational/prose/s_1.mp3"}]}
 
 EN_WEEK = {"weeks": [{"week": "1", "days": [
     {"day": "1", "records": [{"situational_id": 104688, "total_times": "2"}]}]}]}
@@ -37,7 +37,7 @@ EN_WEEK = {"weeks": [{"week": "1", "days": [
 
 class ConvertTest(unittest.TestCase):
     def test_audio_path(self):
-        self.assertEqual(bp.audio_path("https://xdimgs.xd6.cn/audio/x/a.mp3"), "audio/audio/x/a.mp3")
+        self.assertEqual(bp.audio_path("https://cdn.example/audio/x/a.mp3"), "audio/audio/x/a.mp3")
 
     def test_split_lines(self):
         self.assertEqual(bp.split_lines("a\r\n\n b \n"), ["a", "b"])

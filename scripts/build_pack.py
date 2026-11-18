@@ -29,12 +29,21 @@ def split_lines(text):
 def build_plan(subject, source_id, week_files, prefix):
     """prefix: 'cn' / 'cnt' / 'en' — piece id prefix used in items."""
     key = "poem_id" if subject == "cn" else "situational_id"
+    plan_id = f"{prefix}-{source_id}"
+
+    def clamp(r, week, day):
+        raw = int(r["total_times"])
+        times = max(1, min(2, raw))
+        if times != raw:
+            print(f"warning: {plan_id} week {week} day {day}: total_times {raw} clamped to {times}", file=sys.stderr)
+        return times
+
     weeks = []
     for wf in week_files:
         for w in wf["weeks"]:
             weeks.append({"week": int(w["week"]), "days": [
                 {"day": int(d["day"]),
-                 "items": [{"pieceId": f"{prefix}-{r[key]}", "times": max(1, min(2, int(r["total_times"])))} for r in d["records"]]}
+                 "items": [{"pieceId": f"{prefix}-{r[key]}", "times": clamp(r, w["week"], d["day"])} for r in d["records"]]}
                 for d in w["days"]]})
     weeks.sort(key=lambda w: w["week"])
     if subject == "cn":

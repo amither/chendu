@@ -140,3 +140,10 @@ test('validation failure writes zero audio', async () => {
   await expect(importPack(bad)).rejects.toThrow(/cn-1/)
   expect(puts).toBe(0)
 })
+
+test('a corrupted deflated entry rejects instead of hanging', async () => {
+  const bytes = zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest).repeat(50)) })
+  // Corrupt the middle of the compressed data (after the 30+name header).
+  for (let i = 45; i < bytes.length - 80; i++) bytes[i] = 0xff
+  await expect(importPack(new Blob([bytes]))).rejects.toThrow()
+}, 5000)
