@@ -18,9 +18,10 @@ const totalMB = computed(() => (totalBytes(list.value) / 1e6).toFixed(1))
 
 async function refresh() {
   list.value = await listRecordings()
-  for (const r of list.value) {
-    if (!titles.value[r.pieceId]) titles.value[r.pieceId] = (await store.getPiece(r.pieceId))?.title ?? r.pieceId
-  }
+  const ids = [...new Set(list.value.map((r) => r.pieceId))].filter((id) => !titles.value[id])
+  await Promise.all(ids.map(async (id) => {
+    titles.value[id] = (await store.getPiece(id))?.title ?? id
+  }))
 }
 
 async function play(r) {
@@ -36,15 +37,31 @@ async function play(r) {
 
 async function remove(r) {
   if (!confirm(`删除这条录音（${titles.value[r.pieceId]}）？`)) return
-  await deleteRecording(r.id)
-  await refresh()
+  if (playingId.value === r.id) {
+    player.stop()
+    playingId.value = null
+  }
+  try {
+    await deleteRecording(r.id)
+    await refresh()
+  } catch (err) {
+    alert(err.message)
+  }
 }
 
 async function removeMonth(m) {
   const n = list.value.filter((r) => r.date.startsWith(m)).length
   if (!confirm(`删除 ${m} 的全部 ${n} 条录音？`)) return
-  await deleteMonth(m)
-  await refresh()
+  if (list.value.some((x) => x.id === playingId.value && x.date.startsWith(m))) {
+    player.stop()
+    playingId.value = null
+  }
+  try {
+    await deleteMonth(m)
+    await refresh()
+  } catch (err) {
+    alert(err.message)
+  }
 }
 
 onMounted(refresh)

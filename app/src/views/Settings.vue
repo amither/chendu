@@ -22,6 +22,7 @@ async function onPack(e) {
     const m = await importPack(file, (s) => (importStatus.value = s))
     await store.load()
     resetPicks()
+    await refreshStorage()
     importStatus.value = `导入成功：${m.title}`
   } catch (err) {
     importStatus.value = `导入失败：${err.message}`
@@ -42,6 +43,7 @@ const weeksOf = (s) => store.plans[picks.value[s].planId]?.weeks ?? []
 const daysOf = (s) => weeksOf(s).find((w) => w.week === picks.value[s].week)?.days ?? []
 function onPlanChange(s) {
   const w = weeksOf(s)[0]
+  if (!w?.days?.length) return
   picks.value[s].week = w.week
   picks.value[s].day = w.days[0].day
 }
@@ -78,36 +80,52 @@ function shiftMonth(n) {
 
 // ---- 备份
 const backupStatus = ref('')
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(store.exportBackup())], { type: 'application/json' })
+async function exportBackup() {
+  const name = `chendu-backup-${dateKey()}.json`
+  const json = JSON.stringify(store.exportBackup())
+  const file = new File([json], name, { type: 'application/json' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] })
+    } catch (err) {
+      if (err?.name !== 'AbortError') backupStatus.value = `导出失败：${err.message}`
+    }
+    return
+  }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `chendu-backup-${dateKey()}.json`
+  a.href = URL.createObjectURL(file)
+  a.download = name
   a.click()
-  URL.revokeObjectURL(a.href)
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 async function onBackup(e) {
   const file = e.target.files[0]
   e.target.value = ''
   if (!file) return
+  importing.value = true
   try {
     await store.importBackup(JSON.parse(await file.text()))
     resetPicks()
     backupStatus.value = '已恢复进度和打卡'
   } catch (err) {
-    backupStatus.value = `恢复失败：${err.message}`
+    backupStatus.value = err instanceof SyntaxError ? '恢复失败：备份文件格式不对' : `恢复失败：${err.message}`
+  } finally {
+    importing.value = false
   }
 }
 
 // ---- 存储
 const storage = ref({ persisted: null, usageMB: 0 })
-onMounted(async () => {
-  resetPicks()
+async function refreshStorage() {
   const est = await navigator.storage?.estimate?.()
   storage.value = {
     persisted: await navigator.storage?.persisted?.(),
     usageMB: est ? Math.round(est.usage / 1e6) : 0,
   }
+}
+onMounted(() => {
+  resetPicks()
+  refreshStorage()
 })
 </script>
 
@@ -175,7 +193,7 @@ onMounted(async () => {
       <p class="muted">备份不包含录音和内容包。</p>
       <div class="row">
         <button @click="exportBackup">导出备份</button>
-        <label class="file-btn">导入备份<input type="file" accept=".json,application/json" @change="onBackup" /></label>
+        <label class="file-btn">导入备份<input type="file" accept=".json,application/json" :disabled="importing" @change="onBackup" /></label>
       </div>
       <p>{{ backupStatus }}</p>
     </section>
@@ -197,7 +215,7 @@ h2 { margin-top: 0; }
 select, input[type=file] { font-size: 22px; padding: 12px; border-radius: 12px; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 16px; text-align: center; }
 .cell { min-height: 64px; background: var(--bg); border-radius: 12px; display: flex; flex-direction: column; justify-content: center; }
-.file-btn { padding: 16px 24px; background: var(--card); border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-.file-btn input { display: none; }
+.file-btn { position: relative; padding: 16px 24px; background: var(--card); border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.file-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; }
 .warn { color: #c0392b; }
 </style>
