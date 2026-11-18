@@ -2252,6 +2252,7 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app.js'
 import { importPack } from '../lib/pack.js'
 import { dateKey } from '../lib/streak.js'
+import { needRefresh, applyUpdate } from '../lib/sw.js'
 
 const store = useAppStore()
 const router = useRouter()
@@ -2355,6 +2356,11 @@ onMounted(async () => {
       <button @click="router.push('/')">← 返回</button>
       <h1>家长设置</h1>
     </div>
+
+    <section v-if="needRefresh" class="card">
+      <h2>有新版本</h2>
+      <button class="primary" @click="applyUpdate(true)">立即更新</button>
+    </section>
 
     <section class="card">
       <h2>导入内容包</h2>
