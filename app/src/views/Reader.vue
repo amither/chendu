@@ -20,26 +20,42 @@ const recording = ref(null) // handle from startRecording
 const lastRecording = ref(null) // Blob
 const micError = ref('')
 const celebrate = ref('') // '', 'done', 'star'
+const busy = ref(false)
+const starting = ref(false)
+let playToken = 0
 
 const items = computed(() => store.todayItems(props.subject))
 const item = computed(() => items.value[props.index])
-const count = computed(() => store.progress[props.subject].done[props.index] ?? 0)
+const count = computed(() => store.progress[props.subject]?.done[props.index] ?? 0)
 const canRecord = recorderSupported()
 
 watch(
-  () => props.index,
+  () => [props.subject, props.index],
   async () => {
+    const idx = props.index
+    const subj = props.subject
     stopAll()
     lastRecording.value = null
-    piece.value = item.value ? await store.getPiece(item.value.pieceId) : null
+    celebrate.value = ''
+    micError.value = ''
+    const it = item.value
+    if (!it) {
+      piece.value = null
+      router.replace(`/day/${subj}`)
+      return
+    }
+    const p = await store.getPiece(it.pieceId)
+    if (idx !== props.index || subj !== props.subject) return
+    piece.value = p
     // Resolve audio URLs now so the play tap can start audio synchronously
     // (iOS drops the user gesture across an IndexedDB await).
-    if (piece.value) await player.prepare(piece.value)
+    if (p) await player.prepare(p)
   },
   { immediate: true },
 )
 
 function stopAll() {
+  playToken++
   player.stop()
   playing.value = false
   activeLine.value = -1
@@ -48,9 +64,13 @@ function stopAll() {
 async function togglePlay() {
   if (playing.value) return stopAll()
   if (recording.value) await toggleRecord()
+  const my = ++playToken
   playing.value = true
-  await player.play(piece.value, (i) => (activeLine.value = i))
-  playing.value = false
+  try {
+    await player.play(piece.value, (i) => (activeLine.value = i))
+  } finally {
+    if (my === playToken) playing.value = false
+  }
 }
 
 async function toggleRecord() {
@@ -58,46 +78,76 @@ async function toggleRecord() {
     const { blob, durationSec } = await recording.value.stop()
     recording.value = null
     lastRecording.value = blob
-    await saveRecording({
-      date: dateKey(), subject: props.subject, pieceId: piece.value.id,
-      round: count.value + 1, durationSec, blob,
-    })
+    try {
+      await saveRecording({
+        date: dateKey(), subject: props.subject, pieceId: piece.value.id,
+        round: count.value + 1, durationSec, blob,
+      })
+    } catch {
+      micError.value = '录音保存失败'
+    }
     return
   }
+  if (starting.value) return
   stopAll()
+  starting.value = true
   try {
     recording.value = await startRecording()
     micError.value = ''
   } catch {
     micError.value = '没有麦克风权限：请家长到 iPad 设置 → Safari → 麦克风 里允许'
+  } finally {
+    starting.value = false
   }
 }
 
 async function playMine() {
   stopAll()
+  const my = ++playToken
   playing.value = true
-  await player.playBlob(lastRecording.value)
-  playing.value = false
+  try {
+    await player.playBlob(lastRecording.value)
+  } finally {
+    if (my === playToken) playing.value = false
+  }
 }
 
 async function markRead() {
-  stopAll()
-  if (recording.value) await toggleRecord()
-  const { dayComplete } = await store.read(props.subject, props.index)
-  if (dayComplete) {
-    celebrate.value = store.todayEntry()?.star ? 'star' : 'done'
-    return
-  }
-  const done = store.progress[props.subject].done
-  if ((done[props.index] ?? 0) >= item.value.times) {
-    const next = items.value.findIndex((it, i) => (done[i] ?? 0) < it.times)
-    router.replace(`/read/${props.subject}/${next}`)
+  if (busy.value || !item.value) return
+  busy.value = true
+  try {
+    const times = item.value.times
+    const subject = props.subject
+    const index = props.index
+    stopAll()
+    if (recording.value) await toggleRecord()
+    const { dayComplete } = await store.read(subject, index)
+    if (dayComplete) {
+      celebrate.value = store.todayEntry()?.star ? 'star' : 'done'
+      return
+    }
+    const done = store.progress[subject].done
+    if ((done[index] ?? 0) >= times) {
+      const next = items.value.findIndex((it, i) => (done[i] ?? 0) < it.times)
+      if (next >= 0) router.replace(`/read/${subject}/${next}`)
+    }
+  } finally {
+    busy.value = false
   }
 }
 
 onUnmounted(() => {
   player.dispose()
-  recording.value?.stop()
+  const r = recording.value
+  recording.value = null
+  if (r && piece.value) {
+    const meta = { date: dateKey(), subject: props.subject, pieceId: piece.value.id, round: count.value + 1 }
+    r.stop()
+      .then(({ blob, durationSec }) => saveRecording({ ...meta, durationSec, blob }))
+      .catch(() => {})
+  } else {
+    r?.stop().catch(() => {})
+  }
 })
 </script>
 
@@ -108,7 +158,7 @@ onUnmounted(() => {
     <button class="primary" @click="router.push('/')">回首页</button>
   </main>
 
-  <main v-else-if="piece" class="page reader">
+  <main v-else-if="piece && item" class="page reader">
     <div class="topbar">
       <button @click="router.push(`/day/${subject}`)">← 清单</button>
       <h1>{{ piece.title }}</h1>
@@ -141,7 +191,7 @@ onUnmounted(() => {
           {{ recording ? '⏺ 录音中…点击结束' : '🎙 录一遍' }}
         </button>
         <button :disabled="!lastRecording" @click="playMine">👂 听我读的</button>
-        <button class="primary" @click="markRead">读完一遍 ✓</button>
+        <button class="primary" :disabled="busy" @click="markRead">读完一遍 ✓</button>
         <p v-if="micError" class="error">{{ micError }}</p>
       </section>
     </div>
@@ -149,15 +199,18 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.body { display: grid; grid-template-columns: 1fr 260px; gap: 28px; align-items: start; }
+.reader { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+.reader .topbar { flex: none; }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 260px; gap: 28px; align-items: stretch; }
 @media (orientation: portrait) {
-  .body { grid-template-columns: 1fr; }
-  .actions { flex-direction: row !important; flex-wrap: wrap; }
+  .body { display: flex; flex-direction: column; gap: 16px; }
+  .text { flex: 1; min-height: 0; }
+  .actions { flex: none; flex-direction: row !important; flex-wrap: wrap; }
   .actions button { flex: 1 1 40%; }
 }
-.text { max-height: calc(100vh - 160px); overflow-y: auto; -webkit-user-select: text; user-select: text; }
+.text { min-height: 0; overflow-y: auto; }
 .meta { font-size: 24px; margin-top: 0; }
-.actions { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 24px; }
+.actions { display: flex; flex-direction: column; gap: 18px; align-self: start; }
 .actions button { min-height: 88px; font-size: 26px; }
 .actions .rec { background: #e8453c; color: #fff; }
 .rounds { font-size: 24px; color: var(--accent); }

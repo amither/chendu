@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app.js'
 
@@ -11,13 +11,22 @@ const items = computed(() => store.todayItems(props.subject))
 const p = computed(() => store.progress[props.subject])
 const firstTodo = computed(() => items.value.findIndex((it, i) => (p.value.done[i] ?? 0) < it.times))
 
-onMounted(async () => {
-  pieces.value = await Promise.all(items.value.map((it) => store.getPiece(it.pieceId)))
-})
+watch(
+  () => props.subject,
+  async (subject) => {
+    if (!store.progress[subject]) {
+      router.replace('/')
+      return
+    }
+    const list = await Promise.all(items.value.map((it) => store.getPiece(it.pieceId)))
+    if (subject === props.subject) pieces.value = list
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <main class="page">
+  <main v-if="p" class="page">
     <div class="topbar">
       <button @click="router.push('/')">← 返回</button>
       <h1>第 {{ p.week }} 周 · 第 {{ p.day }} 天</h1>
