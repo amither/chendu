@@ -133,8 +133,6 @@ export function createPlayer() {
     stop()
     const my = ++token
     const ready = isPrepared(piece)
-    // Never await before the first el.play() when prepared (iOS gesture).
-    const getUrl = (path) => (ready ? (path ? prepared.map.get(path) ?? null : null) : urlFor(path))
     let last = null
     const emit = (i) => {
       if (i !== last) {
@@ -146,7 +144,9 @@ export function createPlayer() {
 
     let wholeDone = false
     if (piece.subject === 'cn') {
-      const whole = await getUrl(piece.audio)
+      // `await` always yields a microtask, even for a plain value, which would
+      // move el.play() out of the tap gesture on iOS. Only await when not prepared.
+      const whole = ready ? (piece.audio ? prepared.map.get(piece.audio) ?? null : null) : await urlFor(piece.audio)
       if (my !== token) return
       if (whole) {
         const counts = piece.lines.map((l) => countChars(lineText(l)))
@@ -163,7 +163,7 @@ export function createPlayer() {
       for (let i = 0; i < piece.lines.length && my === token; i++) {
         emit(i)
         const line = piece.lines[i]
-        const u = await getUrl(line.audio)
+        const u = ready ? (line.audio ? prepared.map.get(line.audio) ?? null : null) : await urlFor(line.audio)
         if (my !== token) return
         const r = u ? await playUrl(u) : 'none'
         if (my !== token) return
