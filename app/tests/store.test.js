@@ -71,3 +71,23 @@ test('load resets stale progress whose position no longer exists', async () => {
   await s.load()
   expect(s.progress.cn).toMatchObject({ planId: 'cn-7', week: 1, day: 1 })
 })
+
+test('importBackup rejects a malformed backup and leaves data intact', async () => {
+  const s = useAppStore()
+  await s.load()
+  await s.read('cn', 0)
+  await s.read('cn', 1)
+  const before = s.exportBackup()
+  await expect(s.importBackup({ version: 1, progress: [{}], checkins: [] })).rejects.toThrow('备份文件格式不对')
+  await expect(s.importBackup({ ...before, checkins: [{ date: 'x' }] })).rejects.toThrow('备份文件格式不对')
+  const again = useAppStore()
+  await again.load()
+  expect(again.exportBackup()).toEqual(before)
+})
+
+test('setPlan rejects a position that does not exist', async () => {
+  const s = useAppStore()
+  await s.load()
+  await expect(s.setPlan('cn', 'cn-31', 5, 5)).rejects.toThrow()
+  expect(s.progress.cn).toMatchObject({ planId: 'cn-7', week: 1, day: 1 })
+})

@@ -47,7 +47,10 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function setPlan(subject, planId, week, day) {
-    const p = newProgress(subject, plans.value[planId])
+    const plan = plans.value[planId]
+    if (!plan) throw new Error('找不到这个计划')
+    if (week && !dayItems(plan, week, day).length) throw new Error('这个计划没有这一天')
+    const p = newProgress(subject, plan)
     if (week) Object.assign(p, { week, day })
     await saveProgress(p)
   }
@@ -93,16 +96,37 @@ export const useAppStore = defineStore('app', () => {
     })
   }
 
+  function validBackup(b) {
+    const obj = (o) => o && typeof o === 'object' && !Array.isArray(o)
+    return (
+      b?.version === 1 &&
+      Array.isArray(b.progress) &&
+      b.progress.every(
+        (p) =>
+          obj(p) && SUBJECTS.includes(p.subject) && typeof p.planId === 'string' &&
+          typeof p.week === 'number' && typeof p.day === 'number' && obj(p.done),
+      ) &&
+      Array.isArray(b.checkins) &&
+      b.checkins.every((c) => obj(c) && typeof c.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.date)) &&
+      (b.settings === undefined || obj(b.settings))
+    )
+  }
+
   async function importBackup(backup) {
-    if (backup?.version !== 1) throw new Error('备份文件格式不对')
+    if (!validBackup(backup)) throw new Error('备份文件格式不对')
     const db = await getDB()
     const tx = db.transaction(['progress', 'checkins', 'settings'], 'readwrite')
-    await tx.objectStore('progress').clear()
-    await tx.objectStore('checkins').clear()
-    for (const p of backup.progress) tx.objectStore('progress').put(p)
-    for (const c of backup.checkins) tx.objectStore('checkins').put(c)
-    tx.objectStore('settings').put(backup.settings ?? {}, 'app')
-    await tx.done
+    tx.done.catch(() => {})
+    try {
+      const reqs = [tx.objectStore('progress').clear(), tx.objectStore('checkins').clear()]
+      for (const p of backup.progress) reqs.push(tx.objectStore('progress').put(p))
+      for (const c of backup.checkins) reqs.push(tx.objectStore('checkins').put(c))
+      reqs.push(tx.objectStore('settings').put(backup.settings ?? {}, 'app'))
+      await Promise.all([...reqs, tx.done])
+    } catch (e) {
+      try { tx.abort() } catch { /* already finished */ }
+      throw e
+    }
     await load()
   }
 

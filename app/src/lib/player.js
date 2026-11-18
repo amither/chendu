@@ -3,54 +3,128 @@ import { countChars, estimateTimings, activeIndex } from './highlight.js'
 import { lineText } from './piece.js'
 
 // Plays a piece's model reading. onLine(i) is called with the line being
-// read (-1 when nothing is). Chinese uses one whole-piece audio with timing
-// estimated from char counts; English plays per-line audio; anything without
-// audio falls back to speechSynthesis line by line.
+// read (-1 when nothing is), only when the index changes. Chinese uses one
+// whole-piece audio with timing estimated from char counts; English plays
+// per-line audio; anything without audio (or when autoplay is blocked) falls
+// back to speechSynthesis line by line.
+//
+// iOS Safari only lets a media element play when play() is called inside the
+// user gesture, and a new element per line loses that permission. So there is
+// one persistent element, and prepare() resolves blob URLs ahead of time so
+// play() can call el.play() synchronously.
 export function createPlayer() {
-  let audio = null
-  let urls = []
-  let finish = null
+  const el = typeof Audio !== 'undefined' ? new Audio() : null
   let token = 0
+  let prepSeq = 0
+  let finish = null
+  let blobUrl = null
+  let prepared = { piece: null, map: new Map() }
 
   function stop() {
     token++
-    if (audio) audio.pause()
-    audio = null
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
-    finish?.()
+    if (el) {
+      el.ontimeupdate = null
+      el.onended = null
+      el.onerror = null
+      el.pause()
+      el.removeAttribute('src')
+      el.load()
+    }
+    if (
+      typeof speechSynthesis !== 'undefined' &&
+      (speechSynthesis.speaking || speechSynthesis.pending)
+    ) {
+      speechSynthesis.cancel()
+    }
+    const f = finish
     finish = null
-    urls.forEach((u) => URL.revokeObjectURL(u))
-    urls = []
+    f?.()
+    if (blobUrl) {
+      URL.revokeObjectURL(blobUrl)
+      blobUrl = null
+    }
   }
 
+  function revokePrepared() {
+    prepared.map.forEach((u) => URL.revokeObjectURL(u))
+    prepared = { piece: null, map: new Map() }
+  }
+
+  function dispose() {
+    stop()
+    prepSeq++
+    revokePrepared()
+  }
+
+  async function blobFor(path) {
+    if (!path) return null
+    return (await (await getDB()).get('audio', path)) ?? null
+  }
+
+  async function prepare(piece) {
+    const seq = ++prepSeq
+    const paths = [piece.audio, ...piece.lines.map((l) => l.audio)].filter(Boolean)
+    const map = new Map()
+    for (const path of new Set(paths)) {
+      const blob = await blobFor(path)
+      if (blob) map.set(path, URL.createObjectURL(blob))
+    }
+    if (seq !== prepSeq) {
+      map.forEach((u) => URL.revokeObjectURL(u))
+      return
+    }
+    revokePrepared()
+    prepared = { piece, map }
+  }
+
+  const isPrepared = (piece) =>
+    prepared.piece === piece || (piece.id != null && prepared.piece?.id === piece.id)
+
+  // Fallback when the piece was not prepared: resolve through IDB. The URL
+  // lives in the prepared map so it is revoked on the next prepare()/dispose().
   async function urlFor(path) {
     if (!path) return null
-    const blob = await (await getDB()).get('audio', path)
+    if (prepared.map.has(path)) return prepared.map.get(path)
+    const blob = await blobFor(path)
     if (!blob) return null
     const u = URL.createObjectURL(blob)
-    urls.push(u)
+    prepared.map.set(path, u)
     return u
   }
 
-  function playUrl(u, onTime) {
+  // Resolves 'ended', 'blocked' (autoplay refused) or 'error'.
+  function playUrl(url, onTime) {
     return new Promise((resolve) => {
+      if (!el) return resolve('error')
       finish = resolve
-      audio = new Audio(u)
-      if (onTime) audio.ontimeupdate = () => onTime(audio.currentTime, audio.duration)
-      audio.onended = resolve
-      audio.onerror = resolve
-      audio.play().catch(resolve)
+      el.ontimeupdate = onTime ? () => onTime(el.currentTime, el.duration) : null
+      el.onended = () => resolve('ended')
+      el.onerror = () => resolve('error')
+      el.src = url
+      const p = el.play()
+      if (p?.catch) {
+        p.catch((e) => resolve(e?.name === 'NotAllowedError' ? 'blocked' : 'error'))
+      }
     })
   }
 
   function speak(text, lang) {
     return new Promise((resolve) => {
-      finish = resolve
+      if (typeof SpeechSynthesisUtterance === 'undefined' || typeof speechSynthesis === 'undefined') {
+        return resolve()
+      }
+      let timer = null
+      const done = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      finish = done
+      timer = setTimeout(done, text.length * 400 + 2000)
       const u = new SpeechSynthesisUtterance(text)
       u.lang = lang
       u.rate = 0.8
-      u.onend = resolve
-      u.onerror = resolve
+      u.onend = done
+      u.onerror = done
       speechSynthesis.speak(u)
     })
   }
@@ -58,28 +132,46 @@ export function createPlayer() {
   async function play(piece, onLine) {
     stop()
     const my = ++token
-    const lang = piece.subject === 'cn' ? 'zh-CN' : 'en-US'
-    const whole = piece.subject === 'cn' ? await urlFor(piece.audio) : null
-    if (whole) {
-      const counts = piece.lines.map((l) => countChars(lineText(l)))
-      const lead = countChars(piece.title + (piece.author ?? ''))
-      let timings = null
-      await playUrl(whole, (t, d) => {
-        if (!timings && Number.isFinite(d) && d > 0) timings = estimateTimings(counts, d, lead)
-        if (timings && my === token) onLine(activeIndex(timings, t))
-      })
-    } else {
-      for (let i = 0; i < piece.lines.length && my === token; i++) {
+    const ready = isPrepared(piece)
+    // Never await before the first el.play() when prepared (iOS gesture).
+    const getUrl = (path) => (ready ? (path ? prepared.map.get(path) ?? null : null) : urlFor(path))
+    let last = null
+    const emit = (i) => {
+      if (i !== last) {
+        last = i
         onLine(i)
+      }
+    }
+    const lang = piece.subject === 'cn' ? 'zh-CN' : 'en-US'
+
+    let wholeDone = false
+    if (piece.subject === 'cn') {
+      const whole = await getUrl(piece.audio)
+      if (my !== token) return
+      if (whole) {
+        const counts = piece.lines.map((l) => countChars(lineText(l)))
+        const lead = countChars(piece.title + (piece.author ?? ''))
+        let timings = null
+        const r = await playUrl(whole, (t, d) => {
+          if (!timings && Number.isFinite(d) && d > 0) timings = estimateTimings(counts, d, lead)
+          if (timings && my === token) emit(activeIndex(timings, t))
+        })
+        wholeDone = r !== 'blocked'
+      }
+    }
+    if (!wholeDone) {
+      for (let i = 0; i < piece.lines.length && my === token; i++) {
+        emit(i)
         const line = piece.lines[i]
-        const u = await urlFor(line.audio)
-        if (my !== token) break
-        if (u) await playUrl(u)
-        else await speak(lineText(line), lang)
+        const u = await getUrl(line.audio)
+        if (my !== token) return
+        const r = u ? await playUrl(u) : 'none'
+        if (my !== token) return
+        if (r === 'none' || r === 'blocked') await speak(lineText(line), lang)
       }
     }
     if (my === token) {
-      onLine(-1)
+      emit(-1)
       stop()
     }
   }
@@ -87,10 +179,16 @@ export function createPlayer() {
   // Plays a single Blob (a recording). Resolves when done or stopped.
   async function playBlob(blob) {
     stop()
+    const my = ++token
     const u = URL.createObjectURL(blob)
-    urls.push(u)
-    await playUrl(u)
+    blobUrl = u
+    try {
+      if (my === token) await playUrl(u)
+    } finally {
+      URL.revokeObjectURL(u)
+      if (blobUrl === u) blobUrl = null
+    }
   }
 
-  return { play, playBlob, stop }
+  return { prepare, play, playBlob, stop, dispose }
 }
