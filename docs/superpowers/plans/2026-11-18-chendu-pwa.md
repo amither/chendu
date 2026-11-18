@@ -1593,7 +1593,9 @@ export const useAppStore = defineStore('app', () => {
     pieceCache.clear()
     for (const subject of SUBJECTS) {
       const p = progress.value[subject]
-      if (!p || !plans.value[p.planId]) {
+      // Reset when the plan is gone or a re-import changed its weeks so the
+      // saved position no longer exists.
+      if (!p || !plans.value[p.planId] || !dayItems(plans.value[p.planId], p.week, p.day).length) {
         const first = plansFor(subject)[0]
         if (first) await setPlan(subject, first.id)
       }
@@ -1757,7 +1759,7 @@ export function createPlayer() {
       const lead = countChars(piece.title + (piece.author ?? ''))
       let timings = null
       await playUrl(whole, (t, d) => {
-        if (!timings && d) timings = estimateTimings(counts, d, lead)
+        if (!timings && Number.isFinite(d) && d > 0) timings = estimateTimings(counts, d, lead)
         if (timings && my === token) onLine(activeIndex(timings, t))
       })
     } else {
