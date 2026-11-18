@@ -23,3 +23,10 @@ test('activeIndex', () => {
   expect(activeIndex(t, 6.5)).toBe(1)
   expect(activeIndex(t, 10)).toBe(-1)
 })
+
+test('estimateTimings treats non-finite or negative duration as none', () => {
+  const zero = [{ start: 0, end: 0 }]
+  expect(estimateTimings([3], Infinity)).toEqual(zero)
+  expect(estimateTimings([3], NaN)).toEqual(zero)
+  expect(estimateTimings([3], -5)).toEqual(zero)
+})

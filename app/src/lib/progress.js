@@ -5,8 +5,10 @@ export function dayItems(plan, week, day) {
 
 export function nextPosition(plan, week, day) {
   const wi = plan.weeks.findIndex((w) => w.week === week)
+  if (wi < 0) return null
   const days = plan.weeks[wi].days
   const di = days.findIndex((d) => d.day === day)
+  if (di < 0) return null
   if (di < days.length - 1) return { week, day: days[di + 1].day }
   const nextWeek = plan.weeks[wi + 1]
   return nextWeek ? { week: nextWeek.week, day: nextWeek.days[0].day } : null

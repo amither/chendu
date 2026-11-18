@@ -9,7 +9,7 @@ export function countChars(text) {
 // `lead` is the char count read before the first line (title, author).
 export function estimateTimings(counts, duration, lead = 0) {
   const total = lead + counts.reduce((a, b) => a + b, 0)
-  if (!total || !duration) return counts.map(() => ({ start: 0, end: 0 }))
+  if (!total || !Number.isFinite(duration) || duration <= 0) return counts.map(() => ({ start: 0, end: 0 }))
   let t = (duration * lead) / total
   return counts.map((c) => {
     const start = t

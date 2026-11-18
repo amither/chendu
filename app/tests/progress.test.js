@@ -62,3 +62,8 @@ test('dayStatus counts completed items', () => {
   const p = { ...newProgress('cn', plan), done: { 0: 2 } }
   expect(dayStatus(p, plan)).toEqual({ total: 2, completed: 1 })
 })
+
+test('nextPosition returns null for unknown week or day', () => {
+  expect(nextPosition(plan, 9, 1)).toBeNull()
+  expect(nextPosition(plan, 1, 9)).toBeNull()
+})

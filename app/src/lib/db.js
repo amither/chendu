@@ -3,7 +3,8 @@ import { openDB } from 'idb'
 let dbPromise
 
 export function getDB() {
-  dbPromise ??= openDB('chendu', 1, {
+  if (dbPromise) return dbPromise
+  const opening = openDB('chendu', 1, {
     upgrade(db) {
       db.createObjectStore('packs', { keyPath: 'id' })
       db.createObjectStore('plans', { keyPath: 'id' })
@@ -15,8 +16,16 @@ export function getDB() {
       rec.createIndex('date', 'date')
       db.createObjectStore('settings')
     },
+    terminated() {
+      dbPromise = undefined
+    },
   })
-  return dbPromise
+  dbPromise = opening
+  // A failed open must not stay cached, or every later call would fail too.
+  opening.catch(() => {
+    if (dbPromise === opening) dbPromise = undefined
+  })
+  return opening
 }
 
 // Tests swap in a fresh fake indexedDB and need a new connection.
