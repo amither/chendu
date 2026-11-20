@@ -2,6 +2,8 @@ import { getDB } from './db.js'
 import { countChars, estimateTimings, activeIndex } from './highlight.js'
 import { lineText } from './piece.js'
 import { pickVoice } from './voices.js'
+import { cachedSpeech } from './ttscache.js'
+import { encodeWav } from './wav.js'
 
 // Plays a piece's model reading. onLine(i) is called with the line being
 // read (-1 when nothing is), only when the index changes. Chinese uses one
@@ -14,6 +16,8 @@ import { pickVoice } from './voices.js'
 // one persistent element, and prepare() resolves blob URLs ahead of time so
 // play() can call el.play() synchronously.
 // opts.tts(): { cn: { voiceURI, rate }, en: { ... } } — the parent's TTS settings.
+// opts.cloud(subject): { key, voice } to read lines without real audio with
+// DeepSeek speech, or null for the system voice.
 export function createPlayer(opts = {}) {
   const el = typeof Audio !== 'undefined' ? new Audio() : null
   let token = 0
@@ -47,6 +51,17 @@ export function createPlayer(opts = {}) {
     }
   }
 
+  // iOS lets a media element play only when play() is first called inside a
+  // tap. When the first sound isn't ready audio (system voice, or synthesis
+  // still running), play a moment of silence now so later lines may play.
+  let silentUrl = null
+  function unlock() {
+    if (!el) return
+    silentUrl ??= URL.createObjectURL(new Blob([encodeWav(new Float32Array(1600), 16000)], { type: 'audio/wav' }))
+    el.src = silentUrl
+    el.play()?.catch?.(() => {})
+  }
+
   function revokePrepared() {
     prepared.map.forEach((u) => URL.revokeObjectURL(u))
     prepared = { piece: null, map: new Map() }
@@ -56,6 +71,8 @@ export function createPlayer(opts = {}) {
     stop()
     prepSeq++
     revokePrepared()
+    if (silentUrl) URL.revokeObjectURL(silentUrl)
+    silentUrl = null
   }
 
   async function blobFor(path) {
@@ -77,6 +94,27 @@ export function createPlayer(opts = {}) {
     }
     revokePrepared()
     prepared = { piece, map }
+    synthesizeMissing(piece, seq)
+  }
+
+  // Fills prepared.map with tts:<line> URLs for lines without real audio.
+  // Runs in the background; play() uses whatever is ready when a line starts.
+  async function synthesizeMissing(piece, seq) {
+    const cloud = opts.cloud?.(piece.subject)
+    if (!cloud || (piece.subject === 'cn' && piece.audio)) return
+    const todo = piece.lines.map((l, i) => i).filter((i) => !piece.lines[i].audio)
+    const worker = async () => {
+      while (todo.length && seq === prepSeq) {
+        const i = todo.shift()
+        try {
+          const blob = await cachedSpeech(cloud.key, cloud.voice, lineText(piece.lines[i]))
+          if (seq === prepSeq) prepared.map.set(`tts:${i}`, URL.createObjectURL(blob))
+        } catch {
+          // This line falls back to the system voice.
+        }
+      }
+    }
+    await Promise.all([worker(), worker(), worker()])
   }
 
   const isPrepared = (piece) =>
@@ -147,6 +185,9 @@ export function createPlayer(opts = {}) {
     }
     const lang = piece.subject === 'cn' ? 'zh-CN' : 'en-US'
 
+    const firstPath = piece.subject === 'cn' && piece.audio ? piece.audio : (piece.lines[0]?.audio || 'tts:0')
+    if (!ready || !prepared.map.get(firstPath)) unlock()
+
     let wholeDone = false
     if (piece.subject === 'cn') {
       // `await` always yields a microtask, even for a plain value, which would
@@ -168,7 +209,7 @@ export function createPlayer(opts = {}) {
       for (let i = 0; i < piece.lines.length && my === token; i++) {
         emit(i)
         const line = piece.lines[i]
-        const u = ready ? (line.audio ? prepared.map.get(line.audio) ?? null : null) : await urlFor(line.audio)
+        const u = ready ? (prepared.map.get(line.audio || `tts:${i}`) ?? null) : await urlFor(line.audio)
         if (my !== token) return
         const r = u ? await playUrl(u) : 'none'
         if (my !== token) return
@@ -198,6 +239,15 @@ export function createPlayer(opts = {}) {
   // Speaks one sample sentence with the current settings (for 试听).
   async function sample(text, subject) {
     stop()
+    const cloud = opts.cloud?.(subject)
+    if (cloud) {
+      unlock()
+      try {
+        return await playBlob(await cachedSpeech(cloud.key, cloud.voice, text))
+      } catch {
+        // fall back to the system voice below
+      }
+    }
     await speak(text, subject === 'cn' ? 'zh-CN' : 'en-US', subject)
   }
 
