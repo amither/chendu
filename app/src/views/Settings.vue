@@ -256,7 +256,7 @@ onMounted(() => {
       <p class="muted">孩子每录一遍，用 DeepSeek 识别录音并打分（只作鼓励，不影响进度）。录音会上传到 DeepSeek；密钥只保存在这台 iPad 上，不会出现在备份里。</p>
       <div class="row">
         <input class="key" type="password" autocomplete="off" placeholder="DeepSeek API 密钥 sk-…"
-               :value="store.settings.scoring.key" @change="setScoring('key', $event.target.value.trim())" />
+               :value="store.settings.scoring.key" @input="setScoring('key', $event.target.value.trim())" />
         <label class="check">
           <input type="checkbox" :checked="store.settings.scoring.auto" @change="setScoring('auto', $event.target.checked)" />
           录完自动打分
