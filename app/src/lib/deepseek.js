@@ -22,7 +22,11 @@ async function call(url, init, { fetchImpl = globalThis.fetch, timeoutMs }) {
     if (res.status === 401 || res.status === 403) throw new ScoringError('auth', `HTTP ${res.status}`)
     if (res.status === 402) throw new ScoringError('balance', 'HTTP 402')
     if (!res.ok) throw new ScoringError('server', `HTTP ${res.status}`)
-    return await res.json()
+    try {
+      return await res.json()
+    } catch {
+      throw new ScoringError(ctrl.signal.aborted ? 'timeout' : 'server', '返回内容不是 JSON')
+    }
   } finally {
     clearTimeout(timer)
   }

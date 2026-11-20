@@ -33,10 +33,11 @@ const deps = (over = {}) => ({
 test('scores and saves the result on the recording', async () => {
   const rec = await seed()
   const s = await scoreRecording(rec, piece, 'sk', deps())
-  // n=8, missed 1 → acc 7/8; rate 2/s vs default 3/s → flu 2/3 → 70+13.3 = 83
-  expect(s).toMatchObject({ n: 8, missed: [6], wrong: [], extra: 0, comment: '真棒', score: 83, stars: 2, rate: 2, refRate: 3 })
+  // n=8, missed 1 → acc 7/8; child rate (8+6)/4s = 3.5/s vs default 2/s → r=1.75 → flu = 1-0.15/1.6 = 0.90625
+  // score = 100*(0.7 + 0.18125) = 88
+  expect(s).toMatchObject({ n: 8, missed: [6], wrong: [], extra: 0, comment: '真棒', score: 88, stars: 2, rate: 3.5, refRate: 2 })
   expect(s.recognized).toBe('鹅鹅鹅曲项向天哥')
-  expect((await (await getDB()).get('recordings', rec.id)).score.score).toBe(83)
+  expect((await (await getDB()).get('recordings', rec.id)).score.score).toBe(88)
 })
 
 test('reference rate counts title/author/dynasty for chinese', async () => {
@@ -44,6 +45,12 @@ test('reference rate counts title/author/dynasty for chinese', async () => {
   const s = await scoreRecording(rec, piece, 'sk', deps({ referenceSeconds: async () => 6 }))
   // (8 + 鹅骆宾王唐代 6) / 6s
   expect(s.refRate).toBeCloseTo(14 / 6)
+})
+
+test('nothing to score is rejected', async () => {
+  const rec = await seed()
+  await expect(scoreRecording(rec, { ...piece, lines: [{ chars: [{ c: '，', p: '' }] }] }, 'sk', deps()))
+    .rejects.toMatchObject({ kind: 'bad' })
 })
 
 test('retries once on unusable model output, then gives up', async () => {

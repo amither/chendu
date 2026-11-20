@@ -2,11 +2,12 @@ import { pinyin } from 'pinyin-pro'
 import { lineChars } from './piece.js'
 
 const HAN = /\p{Script=Han}/u
-const WORD = /[A-Za-z0-9']+/g
+const WORD_SRC = "[A-Za-z0-9]+(?:['’][A-Za-z]+)*"
+const WORD = new RegExp(WORD_SRC, 'g')
 
 // Pinyin without tone marks, with ü written as v, for comparing readings.
 export function toneless(p) {
-  return p.normalize('NFD').replace(/u\u0308/g, 'v').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  return p.toLowerCase().replace(/\u0261/g, 'g').normalize('NFD').replace(/u\u0308/g, 'v').replace(/[\u0300-\u036f]/g, '')
 }
 
 // The units the child is scored on: Chinese characters (with pinyin) or
@@ -34,7 +35,7 @@ export function tokensFor(piece) {
 export function splitEnLine(text) {
   const parts = []
   let word = 0
-  text.split(/([A-Za-z0-9']+)/).forEach((t, i) => {
+  text.split(new RegExp(`(${WORD_SRC})`)).forEach((t, i) => {
     if (t) parts.push({ text: t, word: i % 2 ? word++ : null })
   })
   return parts
@@ -54,7 +55,8 @@ const SYSTEM_EN = `你在帮小学英语老师核对孩子的英语晨读录音�
 判断规则：
 - 不区分大小写，忽略标点；孩子读出标题是正常的，不算多读。
 - wrong：读成了别的单词；missed：原文有但没读到的单词；extra：标题以外多读出来的单词数。
-- comment 用中文写给低年级孩子：一句话，先具体鼓励；只能提到 wrong、missed 里的单词；30 字以内。
+- 数字读成英文单词算读对。
+- comment 用中文写给低年级孩子：一句话，先具体鼓励；只能提到 wrong、missed 里的单词；不用"不及格""错误很多"等字眼；30 字以内。
 只输出 JSON：{"wrong": [编号], "missed": [编号], "extra": 整数, "comment": "评语"}`
 
 export function buildMessages(piece, tokens, recognized) {
@@ -77,17 +79,21 @@ export function buildMessages(piece, tokens, recognized) {
 
 // Validates the model's JSON. Throws when it isn't usable.
 export function parseResult(content, n) {
-  const obj = JSON.parse(content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, ''))
+  const a = content.indexOf('{')
+  const b = content.lastIndexOf('}')
+  const obj = JSON.parse(a >= 0 && b > a ? content.slice(a, b + 1) : content)
   if (!obj || !Array.isArray(obj.wrong) || !Array.isArray(obj.missed)) throw new Error('模型返回格式不对')
-  const ids = (a) => [...new Set(a.filter((x) => Number.isInteger(x) && x >= 0 && x < n))].sort((x, y) => x - y)
+  const num = (x) => (typeof x === 'string' && /^\d+$/.test(x) ? Number(x) : x)
+  const ids = (a) => [...new Set(a.map(num).filter((x) => Number.isInteger(x) && x >= 0 && x < n))].sort((x, y) => x - y)
   const missed = ids(obj.missed)
   const wrong = ids(obj.wrong).filter((x) => !missed.includes(x))
-  const extra = Number.isInteger(obj.extra) && obj.extra > 0 ? obj.extra : 0
-  const comment = typeof obj.comment === 'string' ? obj.comment.trim().slice(0, 60) : ''
+  const ex = num(obj.extra)
+  const extra = Number.isInteger(ex) && ex > 0 ? ex : 0
+  const comment = typeof obj.comment === 'string' ? Array.from(obj.comment.trim()).slice(0, 60).join('') : ''
   return { wrong, missed, extra, comment }
 }
 
-export const DEFAULT_RATE = { cn: 3, en: 2 } // chars or words per second
+export const DEFAULT_RATE = { cn: 2, en: 2 } // chars or words per second
 
 export function referenceRate(subject, n, refSeconds) {
   return refSeconds > 0 ? n / refSeconds : DEFAULT_RATE[subject]
@@ -99,7 +105,9 @@ export function starsFor(score) {
 
 export function computeScore({ n, wrong, missed, extra, rate, refRate }) {
   const acc = n ? Math.max(0, n - wrong.length - missed.length - 0.5 * extra) / n : 0
-  const flu = rate > 0 && refRate > 0 ? Math.max(0, 1 - Math.abs(rate / refRate - 1)) : 0
+  // Reference recitations are slow, so anything from 0.6x to 1.6x counts as fluent.
+  const r = rate > 0 && refRate > 0 ? rate / refRate : 0
+  const flu = r === 0 ? 0 : r < 0.6 ? Math.max(0, 1 - (0.6 - r) / 0.6) : r > 1.6 ? Math.max(0, 1 - (r - 1.6) / 1.6) : 1
   const score = Math.round(100 * (0.8 * acc + 0.2 * flu))
   return { score, stars: starsFor(score), acc, flu }
 }

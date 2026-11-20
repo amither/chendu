@@ -46,3 +46,8 @@ test('messageFor gives parent/child friendly text', () => {
   expect(messageFor(new ScoringError('short', ''))).toContain('再读一遍')
   expect(messageFor(new Error('boom'))).toContain('重新打分')
 })
+
+test('a 200 response that is not JSON is a server error', async () => {
+  const fetchImpl = async () => new Response('<html>', { status: 200 })
+  await expect(transcribe('k', new Blob(['w']), { fetchImpl })).rejects.toMatchObject({ kind: 'server' })
+})

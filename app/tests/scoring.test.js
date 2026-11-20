@@ -75,7 +75,7 @@ test('parseResult validates, dedupes, clamps and prefers missed over wrong', () 
 
 test('referenceRate uses reference seconds or a default', () => {
   expect(referenceRate('cn', 30, 10)).toBe(3)
-  expect(referenceRate('cn', 30, null)).toBe(3)
+  expect(referenceRate('cn', 30, null)).toBe(2)
   expect(referenceRate('en', 30, 0)).toBe(2)
   expect(referenceRate('en', 30, 10)).toBe(3)
 })
@@ -83,9 +83,10 @@ test('referenceRate uses reference seconds or a default', () => {
 test('computeScore: 80% accuracy + 20% fluency', () => {
   expect(computeScore({ n: 10, wrong: [], missed: [], extra: 0, rate: 3, refRate: 3 }))
     .toEqual({ score: 100, stars: 3, acc: 1, flu: 1 })
-  // 2 missed, 1 wrong, 2 extra → acc = (10-3-1)/10 = 0.6; rate 1.5x → flu 0.5
+  // 2 missed, 1 wrong, 2 extra → acc = (10-3-1)/10 = 0.6; rate 1.5x is inside the 0.6-1.6 band → flu 1
+  // score = 100 * (0.8*0.6 + 0.2) = 68
   expect(computeScore({ n: 10, wrong: [1], missed: [2, 3], extra: 2, rate: 4.5, refRate: 3 }))
-    .toEqual({ score: 58, stars: 0, acc: 0.6, flu: 0.5 })
+    .toEqual({ score: 68, stars: 1, acc: 0.6, flu: 1 })
   expect(computeScore({ n: 0, wrong: [], missed: [], extra: 0, rate: 0, refRate: 3 }).score).toBe(0)
 })
 
@@ -100,4 +101,39 @@ test('marksFor maps token indices to line/col', () => {
     1: { 0: 'missed', 1: 'missed' },
   })
   expect(marksFor(tokens, null)).toEqual({})
+})
+
+test('fluency tolerance band 0.6x-1.6x', () => {
+  const flu = (rate) => computeScore({ n: 10, wrong: [], missed: [], extra: 0, rate, refRate: 10 }).flu
+  expect(flu(6)).toBe(1)
+  expect(flu(16)).toBe(1)
+  expect(flu(3)).toBeCloseTo(0.5) // r=0.3 → 1-(0.3)/0.6
+  expect(flu(24)).toBeCloseTo(0.5) // r=2.4 → 1-0.8/1.6
+  expect(flu(32)).toBeCloseTo(0)
+  expect(flu(100)).toBe(0)
+})
+
+test('english curly and straight apostrophes stay inside words', () => {
+  const p = { subject: 'en', lines: [{ text: 'It’s Tom’s cat, isn\'t it?' }] }
+  expect(tokensFor(p).map((t) => [t.text, t.col])).toEqual([['It’s', 0], ['Tom’s', 1], ['cat', 2], ["isn't", 3], ['it', 4]])
+  expect(splitEnLine(p.lines[0].text).filter((x) => x.word !== null).map((x) => [x.text, x.word]))
+    .toEqual([['It’s', 0], ['Tom’s', 1], ['cat', 2], ["isn't", 3], ['it', 4]])
+})
+
+test('toneless handles script g, capitals and ü', () => {
+  expect(toneless('tonɡ')).toBe('tong')
+  expect(toneless('LÜ')).toBe('lv')
+  expect(toneless('Ǜ')).toBe('v')
+})
+
+test('parseResult tolerates surrounding text, string ids and astral characters', () => {
+  expect(parseResult('结果如下 {"wrong":["3"],"missed":[],"extra":"2","comment":"好"} 完毕', 5))
+    .toEqual({ wrong: [3], missed: [], extra: 2, comment: '好' })
+  expect(parseResult(`{"wrong":[],"missed":[],"extra":0,"comment":"${'😀'.repeat(70)}"}`, 5).comment).toBe('😀'.repeat(60))
+})
+
+test('buildMessages english rules', () => {
+  const [sys] = buildMessages(en, tokensFor(en), 'x')
+  expect(sys.content).toContain('不及格')
+  expect(sys.content).toContain('数字')
 })

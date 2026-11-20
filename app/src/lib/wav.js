@@ -48,14 +48,11 @@ export function encodeWav(samples, rate) {
 
 // Browser only. Resolves { wav: Blob, seconds }.
 export async function blobToWav(blob, rate = 16000) {
-  const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext
-  const ctx = new Ctx()
-  try {
-    const audio = await ctx.decodeAudioData(await blob.arrayBuffer())
-    const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i))
-    const samples = resample(mixdown(channels), audio.sampleRate, rate)
-    return { wav: new Blob([encodeWav(samples, rate)], { type: 'audio/wav' }), seconds: audio.duration }
-  } finally {
-    ctx.close?.()
-  }
+  // An offline context decodes without touching the audio hardware or session.
+  const Ctx = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext
+  const ctx = new Ctx(1, 1, rate)
+  const audio = await ctx.decodeAudioData(await blob.arrayBuffer())
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i))
+  const samples = resample(mixdown(channels), audio.sampleRate, rate)
+  return { wav: new Blob([encodeWav(samples, rate)], { type: 'audio/wav' }), seconds: audio.duration }
 }

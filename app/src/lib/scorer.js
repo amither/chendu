@@ -47,10 +47,11 @@ export async function scoreRecording(rec, piece, key, deps = {}) {
   } = deps
   const { wav, seconds } = await toWav(rec.blob)
   if (!(seconds >= 1)) throw new ScoringError('short', '录音太短')
+  const tokens = tokensFor(piece)
+  if (!tokens.length) throw new ScoringError('bad', '没有可打分的内容')
   const { text, durationMs } = await asr(key, wav)
   if (!text) throw new ScoringError('short', '没有识别到声音')
 
-  const tokens = tokensFor(piece)
   const messages = buildMessages(piece, tokens, text)
   let result
   for (let attempt = 0; !result; attempt++) {
@@ -64,7 +65,7 @@ export async function scoreRecording(rec, piece, key, deps = {}) {
 
   const n = tokens.length
   const lead = piece.subject === 'cn' ? countChars(`${piece.title}${piece.author ?? ''}${piece.dynasty ?? ''}`) : 0
-  const rate = n / ((durationMs || seconds * 1000) / 1000)
+  const rate = (n + lead) / ((durationMs || seconds * 1000) / 1000)
   const refRate = referenceRate(piece.subject, n + lead, await refSecs(piece))
   const score = {
     ...result,
