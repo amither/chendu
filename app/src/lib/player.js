@@ -5,6 +5,10 @@ import { pickVoice } from './voices.js'
 import { cachedSpeech } from './ttscache.js'
 import { encodeWav } from './wav.js'
 
+// Longest wait for a line that DeepSeek is still synthesizing before it is
+// read with the system voice instead.
+const TTS_WAIT_MS = 15000
+
 // Plays a piece's model reading. onLine(i) is called with the line being
 // read (-1 when nothing is), only when the index changes. Chinese uses one
 // whole-piece audio with timing estimated from char counts; English plays
@@ -24,7 +28,9 @@ export function createPlayer(opts = {}) {
   let prepSeq = 0
   let finish = null
   let blobUrl = null
-  let prepared = { piece: null, map: new Map() }
+  // map: path or tts:<line> → object URL; tts: tts:<line> → Promise of that URL
+  // (null on failure) while DeepSeek synthesis is still running.
+  let prepared = { piece: null, map: new Map(), tts: new Map() }
 
   function stop() {
     token++
@@ -64,7 +70,7 @@ export function createPlayer(opts = {}) {
 
   function revokePrepared() {
     prepared.map.forEach((u) => URL.revokeObjectURL(u))
-    prepared = { piece: null, map: new Map() }
+    prepared = { piece: null, map: new Map(), tts: new Map() }
   }
 
   function dispose() {
@@ -93,28 +99,45 @@ export function createPlayer(opts = {}) {
       return
     }
     revokePrepared()
-    prepared = { piece, map }
+    prepared = { piece, map, tts: new Map() }
     synthesizeMissing(piece, seq)
   }
 
-  // Fills prepared.map with tts:<line> URLs for lines without real audio.
-  // Runs in the background; play() uses whatever is ready when a line starts.
-  async function synthesizeMissing(piece, seq) {
+  // Synthesizes lines without real audio in the background, three at a time.
+  // Each line gets a promise in prepared.tts so play() can wait for a line
+  // that isn't ready yet; finished lines also land in prepared.map.
+  function synthesizeMissing(piece, seq) {
     const cloud = opts.cloud?.(piece.subject)
     if (!cloud || (piece.subject === 'cn' && piece.audio)) return
-    const todo = piece.lines.map((l, i) => i).filter((i) => !piece.lines[i].audio)
+    const todo = []
+    piece.lines.forEach((line, i) => {
+      if (line.audio) return
+      let resolve
+      prepared.tts.set(`tts:${i}`, new Promise((r) => { resolve = r }))
+      todo.push({ i, resolve })
+    })
     const worker = async () => {
       while (todo.length && seq === prepSeq) {
-        const i = todo.shift()
+        const { i, resolve } = todo.shift()
         try {
           const blob = await cachedSpeech(cloud.key, cloud.voice, lineText(piece.lines[i]))
-          if (seq === prepSeq) prepared.map.set(`tts:${i}`, URL.createObjectURL(blob))
+          if (seq !== prepSeq) return resolve(null)
+          const url = URL.createObjectURL(blob)
+          prepared.map.set(`tts:${i}`, url)
+          resolve(url)
         } catch {
-          // This line falls back to the system voice.
+          resolve(null) // this line falls back to the system voice
         }
       }
     }
-    await Promise.all([worker(), worker(), worker()])
+    worker(); worker(); worker()
+  }
+
+  // A line still being synthesized: wait for it, but not forever.
+  function waitTts(name) {
+    const p = prepared.tts.get(name)
+    if (!p) return null
+    return Promise.race([p, new Promise((r) => setTimeout(() => r(null), TTS_WAIT_MS))])
   }
 
   const isPrepared = (piece) =>
@@ -209,7 +232,11 @@ export function createPlayer(opts = {}) {
       for (let i = 0; i < piece.lines.length && my === token; i++) {
         emit(i)
         const line = piece.lines[i]
-        const u = ready ? (prepared.map.get(line.audio || `tts:${i}`) ?? null) : await urlFor(line.audio)
+        const name = line.audio || `tts:${i}`
+        // The sync lookup keeps a ready first line inside the tap gesture; when
+        // a line is still synthesizing, unlock() has already run, so waiting is safe.
+        let u = ready ? (prepared.map.get(name) ?? null) : await urlFor(line.audio)
+        if (!u && ready && !line.audio && prepared.tts.has(name)) u = await waitTts(name)
         if (my !== token) return
         const r = u ? await playUrl(u) : 'none'
         if (my !== token) return

@@ -42,3 +42,30 @@ test('stats and clear only touch tts entries', async () => {
   expect(await ttsCacheStats()).toEqual({ count: 0, bytes: 0 })
   expect(await db.get('audio', 'audio/a.mp3')).toBeTruthy()
 })
+
+test('concurrent requests for the same line call the API once', async () => {
+  let calls = 0
+  const synth = async () => {
+    calls++
+    await new Promise((r) => setTimeout(r, 20))
+    return new Blob(['wav'])
+  }
+  const [a, b] = await Promise.all([
+    cachedSpeech('sk', 'stella', '鹅', synth),
+    cachedSpeech('sk', 'stella', '鹅', synth),
+  ])
+  expect(calls).toBe(1)
+  expect(await a.text()).toBe('wav')
+  expect(await b.text()).toBe('wav')
+})
+
+test('a failed synthesis is not cached and can be retried', async () => {
+  let calls = 0
+  const synth = async () => {
+    if (++calls === 1) throw new Error('boom')
+    return new Blob(['ok'])
+  }
+  await expect(cachedSpeech('sk', 'stella', '鸭', synth)).rejects.toThrow('boom')
+  expect(await (await cachedSpeech('sk', 'stella', '鸭', synth)).text()).toBe('ok')
+  expect(calls).toBe(2)
+})

@@ -16,14 +16,24 @@ export async function ttsKey(voice, text) {
   return `${PREFIX}${voice}/${await sha1(text)}`
 }
 
+// Requests already on their way, so two players asking for the same line at
+// once (e.g. a piece reopened while still synthesizing) pay for it once.
+const inflight = new Map()
+
 export async function cachedSpeech(key, voice, text, synth = synthesize) {
-  const db = await getDB()
   const k = await ttsKey(voice, text)
-  const hit = await db.get('audio', k)
-  if (hit) return hit
-  const blob = await synth(key, text, voice)
-  await db.put('audio', blob, k)
-  return blob
+  if (!inflight.has(k)) {
+    const p = (async () => {
+      const db = await getDB()
+      const hit = await db.get('audio', k)
+      if (hit) return hit
+      const blob = await synth(key, text, voice)
+      await db.put('audio', blob, k)
+      return blob
+    })().finally(() => inflight.delete(k))
+    inflight.set(k, p)
+  }
+  return inflight.get(k)
 }
 
 export async function ttsCacheStats() {
