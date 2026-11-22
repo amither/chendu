@@ -7,7 +7,7 @@ import { recorderSupported, startRecording } from '../lib/recorder.js'
 import { saveRecording } from '../lib/recordings.js'
 import { dateKey } from '../lib/streak.js'
 import PinyinLine from '../components/PinyinLine.vue'
-import { minReadSeconds, readLocked } from '../lib/piece.js'
+import { readLocked } from '../lib/piece.js'
 import { scoreRecording } from '../lib/scorer.js'
 import { messageFor, ttsMessage } from '../lib/deepseek.js'
 import { tokensFor, marksFor, splitEnLine } from '../lib/scoring.js'
@@ -31,22 +31,13 @@ const micError = ref('')
 const micDenied = ref(false)
 const celebrate = ref(false)
 const busy = ref(false)
-// A read only counts after a plausible reading time, so two quick taps on
-// 读完一遍 can't finish a piece. The countdown starts when the piece opens
-// and restarts after each counted read.
-const cooldown = ref(0)
-let cooldownTimer = null
-// A recording made this round (or one in progress) lifts the countdown.
+// 读完一遍 needs a recording made this round (one in progress counts).
 const recordedThisRound = ref(false)
-const locked = computed(() =>
-  readLocked({ cooldown: cooldown.value, hasRecording: recordedThisRound.value || !!recording.value }))
-function startCooldown(seconds) {
-  clearInterval(cooldownTimer)
-  cooldown.value = seconds
-  cooldownTimer = setInterval(() => {
-    if (--cooldown.value <= 0) clearInterval(cooldownTimer)
-  }, 1000)
-}
+const canRecord = recorderSupported()
+const locked = computed(() => readLocked({
+  hasRecording: recordedThisRound.value || !!recording.value,
+  canRecord: canRecord && !micDenied.value,
+}))
 const starting = ref(false)
 
 // Latest score for this piece: { status: 'scoring' | 'done' | 'error', score?, message? }
@@ -78,7 +69,6 @@ let playToken = 0
 const items = computed(() => store.todayItems(props.subject))
 const item = computed(() => items.value[props.index])
 const count = computed(() => store.progress[props.subject]?.done[props.index] ?? 0)
-const canRecord = recorderSupported()
 
 watch(
   () => [props.subject, props.index],
@@ -101,7 +91,6 @@ watch(
     const p = await store.getPiece(it.pieceId)
     if (idx !== props.index || subj !== props.subject) return
     piece.value = p
-    if (p) startCooldown(minReadSeconds(p))
     // Resolve audio URLs now so the play tap can start audio synchronously
     // (iOS drops the user gesture across an IndexedDB await).
     if (p) await player.prepare(p)
@@ -190,8 +179,6 @@ async function markRead() {
     if ((done[index] ?? 0) >= times) {
       const next = items.value.findIndex((it, i) => (done[i] ?? 0) < it.times)
       if (next >= 0) router.replace(`/read/${subject}/${next}`)
-    } else if (piece.value) {
-      startCooldown(minReadSeconds(piece.value))
     }
   } finally {
     busy.value = false
@@ -199,7 +186,6 @@ async function markRead() {
 }
 
 onUnmounted(() => {
-  clearInterval(cooldownTimer)
   player.dispose()
   const r = recording.value
   recording.value = null
@@ -260,8 +246,9 @@ onUnmounted(() => {
         </button>
         <button :disabled="!lastRecording" @click="playMine">👂 听我读的</button>
         <button class="primary" :disabled="busy || locked" @click="markRead">
-          {{ locked ? `读完一遍 ✓（${cooldown}）` : '读完一遍 ✓' }}
+          读完一遍 ✓
         </button>
+        <p v-if="locked" class="hint">先点「录一遍」，录了音才能点「读完一遍」</p>
         <div v-if="scoring" class="score-card" :class="scoring.status">
           <template v-if="scoring.status === 'scoring'">打分中…</template>
           <template v-else-if="scoring.status === 'error'">{{ scoring.message }}</template>
@@ -295,6 +282,7 @@ onUnmounted(() => {
 .actions { display: flex; flex-direction: column; gap: 18px; align-self: start; }
 .actions button { min-height: 88px; font-size: 26px; }
 .actions .rec { background: #e8453c; color: #fff; }
+.hint { margin: 0; font-size: 18px; color: var(--muted); text-align: center; }
 .rounds { font-size: 24px; color: var(--accent); }
 .en-line { padding: 8px 14px; border-radius: 16px; margin-bottom: 14px; transition: background .2s; }
 .en-line.active { background: var(--accent-soft); }

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { lineText, lineChars, minReadSeconds, readLocked } from '../src/lib/piece.js'
+import { lineText, lineChars, readLocked } from '../src/lib/piece.js'
 
 test('lineText for curated, text and english lines', () => {
   expect(lineText({ chars: [{ c: '鹅', p: 'é' }, { c: '，', p: '' }] })).toBe('鹅，')
@@ -18,24 +18,9 @@ test('lineChars generates pinyin for text-only lines', () => {
   ])
 })
 
-test('minReadSeconds: chinese by characters, at least 3s', () => {
-  const short = { subject: 'cn', lines: [{ chars: [{ c: '鹅', p: 'é' }, { c: '，', p: '' }] }] }
-  expect(minReadSeconds(short)).toBe(3)
-  const long = { subject: 'cn', lines: [{ text: '一'.repeat(100) + '，' }] }
-  expect(minReadSeconds(long)).toBe(15)
-})
-
-test('minReadSeconds: english by words, well under a model reading', () => {
-  // 48 words; the model recording of this piece is about 18s.
-  const text = Array.from({ length: 48 }, (_, i) => (i % 8 === 7 ? "it's." : 'see')).join(' ')
-  const en = { subject: 'en', lines: [{ text }] }
-  expect(minReadSeconds(en)).toBe(Math.round(48 * 0.3))
-  expect(minReadSeconds({ subject: 'en', lines: [{ text: 'Hi, Tom!' }] })).toBe(3)
-})
-
-test('readLocked: the countdown only applies without a recording', () => {
-  expect(readLocked({ cooldown: 5, hasRecording: false })).toBe(true)
-  expect(readLocked({ cooldown: 5, hasRecording: true })).toBe(false)
-  expect(readLocked({ cooldown: 0, hasRecording: false })).toBe(false)
-  expect(readLocked({ cooldown: 0, hasRecording: true })).toBe(false)
+test('readLocked: 读完一遍 needs a recording, unless recording is impossible', () => {
+  expect(readLocked({ hasRecording: false, canRecord: true })).toBe(true)
+  expect(readLocked({ hasRecording: true, canRecord: true })).toBe(false)
+  // No microphone (unsupported or permission denied): never block the child.
+  expect(readLocked({ hasRecording: false, canRecord: false })).toBe(false)
 })
