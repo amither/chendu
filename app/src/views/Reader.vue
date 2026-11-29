@@ -3,7 +3,7 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app.js'
 import { createPlayer } from '../lib/player.js'
-import { recorderSupported, startRecording } from '../lib/recorder.js'
+import { recorderSupported, startRecording, releaseMic } from '../lib/recorder.js'
 import { saveRecording } from '../lib/recordings.js'
 import { dateKey } from '../lib/streak.js'
 import PinyinLine from '../components/PinyinLine.vue'
@@ -194,8 +194,11 @@ onUnmounted(() => {
     r.stop()
       .then(({ blob, durationSec }) => saveRecording({ ...meta, durationSec, blob }))
       .catch(() => {})
+      .finally(releaseMic)
+  } else if (r) {
+    r.stop().catch(() => {}).finally(releaseMic)
   } else {
-    r?.stop().catch(() => {})
+    releaseMic() // leaving the reader: don't keep the microphone open
   }
 })
 </script>

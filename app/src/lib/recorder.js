@@ -2,35 +2,85 @@ export function recorderSupported() {
   return typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 }
 
-// Resolves to a handle whose stop() resolves to { blob, durationSec }.
-// Rejects (NotAllowedError) if the microphone permission is denied.
-export async function startRecording() {
+// iOS asks for microphone permission on every getUserMedia() call, so the
+// stream is kept between recordings and reused: a reading session (several
+// pieces, several rounds each) then prompts once instead of once per round.
+// It is released after a quiet period, when the page is hidden, or on demand,
+// so the microphone indicator doesn't stay on.
+const IDLE_MS = 3 * 60 * 1000
+
+let shared = null // the open microphone stream
+let idleTimer = null
+let active = 0 // recordings in progress
+
+const isLive = (stream) => stream.getTracks().every((t) => t.readyState === 'live')
+
+export function releaseMic() {
+  clearTimeout(idleTimer)
+  idleTimer = null
+  shared?.getTracks().forEach((t) => t.stop())
+  shared = null
+}
+
+function scheduleRelease() {
+  clearTimeout(idleTimer)
+  idleTimer = setTimeout(() => {
+    if (!active) releaseMic()
+  }, IDLE_MS)
+}
+
+async function micStream() {
+  if (shared && isLive(shared)) return shared
+  shared = null // ended by the system (phone call, backgrounding): ask again
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-  const mimeType = ['audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported(t))
+  shared = stream
+  return stream
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && !active) releaseMic()
+  })
+}
+
+// Resolves to a handle whose stop() resolves to { blob, durationSec }; calling
+// stop() again returns the same result. Rejects (NotAllowedError) if the
+// microphone permission is denied.
+export async function startRecording() {
+  clearTimeout(idleTimer)
+  active++
+  let stream
   let rec
   try {
+    stream = await micStream()
+    const mimeType = ['audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported(t))
     rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
   } catch (e) {
-    stream.getTracks().forEach((t) => t.stop())
+    active--
+    if (stream) releaseMic()
     throw e
   }
   const chunks = []
   const started = Date.now()
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
   rec.start()
+  let result = null
   const finish = (resolve) => {
-    stream.getTracks().forEach((t) => t.stop())
+    active--
+    scheduleRelease()
     resolve({
       blob: new Blob(chunks, { type: rec.mimeType }),
       durationSec: Math.max(1, Math.round((Date.now() - started) / 1000)),
     })
   }
   return {
-    stop: () =>
-      new Promise((resolve) => {
+    stop: () => {
+      result ??= new Promise((resolve) => {
         if (rec.state === 'inactive') return finish(resolve)
         rec.onstop = () => finish(resolve)
         rec.stop()
-      }),
+      })
+      return result
+    },
   }
 }
