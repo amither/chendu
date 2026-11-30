@@ -72,7 +72,7 @@ async function rescore(r) {
   if (!piece) return alert('找不到这篇课文，可能需要重新导入内容包')
   scoringIds.value = { ...scoringIds.value, [r.id]: true }
   try {
-    await scoreRecording(r, piece, store.settings.scoring.key)
+    await scoreRecording(r, piece, store.settings.scoring.key, { mode: store.settings.scoring.mode })
     await refresh()
   } catch (e) {
     alert(messageFor(e))

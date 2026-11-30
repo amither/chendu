@@ -106,13 +106,13 @@ test('load drops progress whose plan is gone and has no replacement', async () =
 test('scoring settings default, backup leaves the key out, restore keeps the local key', async () => {
   const s = useAppStore()
   await s.load()
-  expect(s.settings.scoring).toEqual({ key: '', auto: true })
+  expect(s.settings.scoring).toEqual({ key: '', auto: true, mode: 'fast' })
   await s.setSetting('scoring', { key: 'sk-secret', auto: false })
   const backup = s.exportBackup()
   expect(JSON.stringify(backup)).not.toContain('sk-secret')
   expect(backup.settings.scoring.auto).toBe(false)
   await s.importBackup(backup)
-  expect(s.settings.scoring).toEqual({ key: 'sk-secret', auto: false })
+  expect(s.settings.scoring).toEqual({ key: 'sk-secret', auto: false, mode: 'fast' })
 })
 
 test('tts engine defaults to system; cloudTts needs deepseek engine and a key', async () => {
@@ -139,4 +139,15 @@ test('cloudTts says whether DeepSeek also replaces real recordings', async () =>
   // Without DeepSeek selected the real-recording choice doesn't matter.
   await s.setSetting('tts', { ...s.settings.tts, en: { ...s.settings.tts.en, engine: 'system' } })
   expect(s.cloudTts('en')).toBeNull()
+})
+
+test('scoring mode defaults to fast and survives a backup round trip', async () => {
+  const s = useAppStore()
+  await s.load()
+  expect(s.settings.scoring.mode).toBe('fast')
+  await s.setSetting('scoring', { ...s.settings.scoring, key: 'sk-secret', mode: 'precise' })
+  const backup = s.exportBackup()
+  expect(backup.settings.scoring).toMatchObject({ mode: 'precise', key: '' })
+  await s.importBackup({ ...backup, settings: { ...backup.settings, scoring: { auto: true } } }) // an older backup
+  expect(s.settings.scoring).toMatchObject({ mode: 'fast', key: 'sk-secret' })
 })

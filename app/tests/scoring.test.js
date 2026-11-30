@@ -137,3 +137,54 @@ test('buildMessages english rules', () => {
   expect(sys.content).toContain('不及格')
   expect(sys.content).toContain('数字')
 })
+
+// ---- fast mode: the model only judges the doubtful words and writes the comment ----
+import { missedSegments, buildJudgeMessages, parseJudge, fallbackComment } from '../src/lib/scoring.js'
+import { heardTokens } from '../src/lib/align.js'
+
+const poem = { id: 'p', subject: 'cn', title: '咏鹅', author: '骆宾王', dynasty: '唐代',
+  lines: [{ text: '鹅鹅鹅，曲项向天歌。' }, { text: '白毛浮绿水，红掌拨清波。' }] }
+const poemTokens = tokensFor(poem)
+
+test('missedSegments groups consecutive units and shortens long runs', () => {
+  expect(missedSegments(poemTokens, [8, 9, 10, 11, 12, 15])).toEqual(['白毛浮绿水', '拨'])
+  const long = { subject: 'cn', title: 't', lines: [{ text: '天地玄黄宇宙洪荒日月盈昃辰宿列张' }] }
+  expect(missedSegments(tokensFor(long), Array.from({ length: 16 }, (_, i) => i))).toEqual(['天地玄黄宇宙洪荒日月盈昃…'])
+  expect(missedSegments(poemTokens, [0, 2, 4, 6, 8, 10])).toHaveLength(3) // at most 3 segments
+  expect(missedSegments(tokensFor(en), [2, 3])).toEqual(['apple red'])
+})
+
+test('buildJudgeMessages lists the doubtful units with what was heard, and what was skipped', () => {
+  const heard = heardTokens('cn', '鹅鹅鹅曲头向天歌红掌拨清波')
+  const [sys, user] = buildJudgeMessages(poem, poemTokens, { wrong: [{ i: 4, heard: 4 }], missed: [8, 9, 10, 11, 12], extra: 2 }, heard)
+  expect(sys.role).toBe('system')
+  expect(sys.content).toContain('forgive')
+  expect(sys.content).toContain('30 字以内')
+  expect(user.content).toContain('4:项(xiang) 被识别成 头(tou)')
+  expect(user.content).toContain('漏读：白毛浮绿水')
+  expect(user.content).toContain('多读：2')
+  expect(user.content).toContain('标题：咏鹅')
+})
+
+test('buildJudgeMessages for english omits pinyin', () => {
+  const heard = heardTokens('en', 'Apple round apple bread')
+  const [, user] = buildJudgeMessages(en, tokensFor(en), { wrong: [{ i: 3, heard: 3 }], missed: [], extra: 0 }, heard)
+  expect(user.content).toContain('3:red 被识别成 bread')
+  expect(user.content).not.toContain('(')
+})
+
+test('parseJudge keeps only candidate ids, tolerates fences and strings, trims the comment', () => {
+  const r = parseJudge('```json\n{"forgive":[4,"7",99,4],"comment":"  读得好  "}\n```', [4, 7, 10])
+  expect(r).toEqual({ forgive: [4, 7], comment: '读得好' })
+  expect(parseJudge('{"comment":"好"}', [1])).toEqual({ forgive: [], comment: '好' })
+  expect(parseJudge(`{"forgive":[],"comment":"${'好'.repeat(80)}"}`, []).comment).toHaveLength(60)
+  expect(() => parseJudge('nope', [1])).toThrow()
+})
+
+test('fallbackComment is kind and names at most two problem spots', () => {
+  expect(fallbackComment(poemTokens, [], [])).toBe('读得真棒，一个字都没读错！')
+  expect(fallbackComment(tokensFor(en), [], [])).toBe('读得真棒，每个单词都读对啦！')
+  expect(fallbackComment(poemTokens, [4], [])).toBe('读得很认真！再注意一下「项」就更棒了。')
+  expect(fallbackComment(poemTokens, [4, 10], [8, 9, 11])).toBe('读得很认真！再注意一下「项」「浮」就更棒了。')
+  expect(fallbackComment(poemTokens, [], [8, 9, 10])).toBe('读得很认真！再注意一下「白毛浮」就更棒了。')
+})
