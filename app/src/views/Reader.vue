@@ -58,7 +58,7 @@ async function maybeScore(rec, p) {
   const my = ++scoreToken
   scoring.value = { status: 'scoring' }
   try {
-    const score = await scoreRecording(rec, p, key)
+    const score = await scoreRecording(rec, p, key, { mode: store.settings.scoring.mode })
     if (my === scoreToken) scoring.value = { status: 'done', score }
   } catch (e) {
     if (my === scoreToken) scoring.value = { status: 'error', message: messageFor(e) }

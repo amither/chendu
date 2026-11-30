@@ -23,6 +23,7 @@ async function seed() {
 }
 
 const deps = (over = {}) => ({
+  mode: 'precise',
   toWav: async () => ({ wav: new Blob(['w']), seconds: 4 }),
   asr: async () => ({ text: '鹅鹅鹅曲项向天哥', durationMs: 4000 }),
   chat: async () => '{"wrong":[],"missed":[6],"extra":0,"comment":"真棒"}',
@@ -91,4 +92,87 @@ test('referenceSeconds sums model audio durations, null when any is missing', as
   expect(await referenceSeconds(en, measure)).toBe(10)
   expect(await referenceSeconds({ subject: 'en', lines: [{ audio: 'audio/x.mp3' }] }, measure)).toBeNull()
   expect(await referenceSeconds({ subject: 'cn', lines: [{ text: '鹅' }] }, measure)).toBeNull()
+})
+
+
+// ---- fast mode: code aligns, the model judges doubtful words and comments ----
+const fast = (over = {}) => deps({ mode: 'fast', ...over })
+
+test('fast: a flawless reading needs no model call and gets a template comment', async () => {
+  const rec = await seed()
+  let chatCalls = 0
+  const s = await scoreRecording(rec, piece, 'sk', fast({
+    asr: async () => ({ text: '鹅鹅鹅曲项向天歌', durationMs: 7000 }),
+    chat: async () => { chatCalls++; return '{}' },
+  }))
+  expect(chatCalls).toBe(0)
+  expect(s).toMatchObject({ n: 8, wrong: [], missed: [], extra: 0, mode: 'fast', comment: '读得真棒，一个字都没读错！' })
+  expect(s.score).toBeGreaterThanOrEqual(90)
+})
+
+test('fast: homophones are not errors (pinyin match) and skip the model too', async () => {
+  const rec = await seed()
+  let chatCalls = 0
+  const s = await scoreRecording(rec, piece, 'sk', fast({ chat: async () => { chatCalls++; return '{}' } }))
+  // 歌→哥 sounds the same
+  expect(chatCalls).toBe(0)
+  expect(s).toMatchObject({ wrong: [], missed: [], recognized: '鹅鹅鹅曲项向天哥' })
+})
+
+test('fast: misreads go to the model, which may forgive some and writes the comment', async () => {
+  const rec = await seed()
+  let sent
+  const chat = async (_key, messages, opts) => {
+    sent = { messages, opts }
+    return '{"forgive":[3],"comment":"读得很响亮！"}'
+  }
+  // 曲→区 (qu vs qu: same), 项→想 (xiang vs xiang: same)... use real differences: 曲→哭, 向→跑
+  const s = await scoreRecording(rec, piece, 'sk', fast({
+    asr: async () => ({ text: '鹅鹅鹅哭项跑天歌', durationMs: 4000 }), chat }))
+  expect(sent.opts).toMatchObject({ thinking: false })
+  expect(sent.messages[1].content).toContain('3:曲(qu) 被识别成 哭(ku)')
+  expect(sent.messages[1].content).toContain('5:向(xiang) 被识别成 跑(pao)')
+  expect(s.wrong).toEqual([5]) // 3 forgiven by the model
+  expect(s.forgiven).toEqual([3])
+  expect(s.comment).toBe('读得很响亮！')
+})
+
+test('fast: skipped text is missed without asking the model what was skipped', async () => {
+  const rec = await seed()
+  const chat = async () => '{"forgive":[],"comment":"后半句别漏啦"}'
+  const s = await scoreRecording(rec, piece, 'sk', fast({ asr: async () => ({ text: '鹅鹅鹅曲项', durationMs: 3000 }), chat }))
+  expect(s).toMatchObject({ wrong: [], missed: [5, 6, 7], comment: '后半句别漏啦' })
+})
+
+test('fast: when the model fails the result still arrives, with a template comment', async () => {
+  const rec = await seed()
+  const asr = async () => ({ text: '鹅鹅鹅曲项向', durationMs: 3000 })
+  for (const chat of [async () => { throw new ScoringError('timeout', '') }, async () => 'not json', async () => { throw new ScoringError('auth', '') }]) {
+    const s = await scoreRecording(rec, piece, 'sk', fast({ asr, chat }))
+    expect(s).toMatchObject({ wrong: [], missed: [6, 7], comment: '读得很认真！再注意一下「天歌」就更棒了。' })
+  }
+})
+
+test('fast: without a mode it defaults to fast, and ASR errors still propagate', async () => {
+  const rec = await seed()
+  const { mode, ...noMode } = deps()
+  const s = await scoreRecording(rec, piece, 'sk', { ...noMode, asr: async () => ({ text: '鹅鹅鹅曲项向天歌', durationMs: 7000 }) })
+  expect(s.mode).toBe('fast')
+  await expect(scoreRecording(rec, piece, 'sk', fast({ asr: async () => { throw new ScoringError('auth', '') } })))
+    .rejects.toMatchObject({ kind: 'auth' })
+})
+
+test('precise mode keeps asking the model to align, and records its mode', async () => {
+  const rec = await seed()
+  const s = await scoreRecording(rec, piece, 'sk', deps())
+  expect(s.mode).toBe('precise')
+})
+
+test('fast: when the model forgives every doubtful word the comment is the flawless one', async () => {
+  const rec = await seed()
+  // 向→想 would be homophones; use a real difference the model forgives (后鼻音 style)
+  const chat = async () => '{"forgive":[3],"comment":"注意「曲」的读音哦"}'
+  const s = await scoreRecording(rec, piece, 'sk', fast({
+    asr: async () => ({ text: '鹅鹅鹅哭项向天歌', durationMs: 7000 }), chat }))
+  expect(s).toMatchObject({ wrong: [], missed: [], forgiven: [3], comment: '读得真棒，一个字都没读错！' })
 })

@@ -124,3 +124,70 @@ export function marksFor(tokens, result) {
   result.missed.forEach((i) => mark(i, 'missed'))
   return marks
 }
+
+// ---- fast mode ------------------------------------------------------------
+// The code aligns the reading with the text; the model only decides which of
+// the "misread" spots are really the recognizer mishearing, and writes the
+// comment. Few facts in, short answer out, so it takes about a second.
+
+const SEGMENT_LIMIT = 12 // units shown per skipped stretch
+const SEGMENTS_SHOWN = 3
+
+// Skipped stretches as readable text: ['白毛浮绿水', …], at most 3, long ones cut.
+export function missedSegments(tokens, missed) {
+  const runs = []
+  for (const i of missed) {
+    const last = runs.at(-1)
+    if (last && last.at(-1) === i - 1) last.push(i)
+    else runs.push([i])
+  }
+  return runs.slice(0, SEGMENTS_SHOWN).map((run) => {
+    const join = (ids) => ids.map((i) => tokens[i].text).join(tokens[i0(ids)].py === undefined ? ' ' : '')
+    const text = join(run.slice(0, SEGMENT_LIMIT))
+    return run.length > SEGMENT_LIMIT ? `${text}…` : text
+  })
+}
+const i0 = (ids) => ids[0]
+
+const JUDGE_SYSTEM = `你在帮小学老师给孩子的晨读录音写点评。孩子的朗读已经和课文逐字对过：
+- "被识别成"的清单是语音识别结果和课文读音不同的地方，其中有的是孩子真读错了，有的只是语音识别听错了；
+- 漏读、多读已经确定，不用你判断。
+任务一：判断清单里哪些是语音识别听错，不是孩子读错，把编号放进 forgive。只有这些情况才算识别听错：读音几乎一样（前后鼻音 an/ang、en/eng、in/ing，平翘舌 z/zh、c/ch、s/sh，n/l 混淆）、课文里的字很生僻或是古字、数字和汉字（或英文数字和单词）写法不同、英语的拼写变体（color/colour）。读音明显不同的就是读错，不要放进 forgive。拿不准时不放。
+任务二：写 comment，写给低年级孩子的一句话：先具体夸一句；有问题时最多点出一两处（只能说没被 forgive 的读错的字、漏读的内容）；不用"不及格""错误很多"等字眼；30 字以内；英语篇目也用中文写评语。
+只输出 JSON：{"forgive": [编号], "comment": "评语"}`
+
+export function buildJudgeMessages(piece, tokens, aligned, heard) {
+  const cn = piece.subject === 'cn'
+  const lines = [`标题：${piece.title}`]
+  if (aligned.wrong.length) {
+    lines.push('被识别成别的字（编号：课文 被识别成 识别结果）：')
+    for (const { i, heard: h } of aligned.wrong) {
+      const t = tokens[i]
+      const g = heard[h]
+      lines.push(cn ? `${i}:${t.text}(${t.py}) 被识别成 ${g.text}(${g.py ?? '?'})` : `${i}:${t.text} 被识别成 ${g.text}`)
+    }
+  }
+  if (aligned.missed.length) lines.push(`漏读：${missedSegments(tokens, aligned.missed).join('、')}`)
+  if (aligned.extra) lines.push(`多读：${aligned.extra}`)
+  return [{ role: 'system', content: JUDGE_SYSTEM }, { role: 'user', content: lines.join('\n') }]
+}
+
+// Validates the judge's JSON: only ids from the candidates count.
+export function parseJudge(content, candidates) {
+  const body = content.trim()
+  const obj = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1))
+  const ok = new Set(candidates)
+  const forgive = [...new Set((Array.isArray(obj.forgive) ? obj.forgive : [])
+    .map((x) => (typeof x === 'string' && /^\d+$/.test(x) ? Number(x) : x))
+    .filter((x) => Number.isInteger(x) && ok.has(x)))].sort((a, b) => a - b)
+  const comment = typeof obj.comment === 'string' ? Array.from(obj.comment.trim()).slice(0, 60).join('') : ''
+  return { forgive, comment }
+}
+
+// Used when the model can't be reached, and for a flawless reading (no wait).
+export function fallbackComment(tokens, wrong, missed) {
+  const en = tokens[0]?.py === undefined && /^[A-Za-z0-9]/.test(tokens[0]?.text ?? '')
+  const spots = [...wrong.map((i) => tokens[i].text), ...missedSegments(tokens, missed)].slice(0, 2)
+  if (!spots.length) return en ? '读得真棒，每个单词都读对啦！' : '读得真棒，一个字都没读错！'
+  return `读得很认真！再注意一下${spots.map((s) => `「${s}」`).join('')}就更棒了。`
+}

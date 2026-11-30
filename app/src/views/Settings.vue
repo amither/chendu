@@ -298,6 +298,14 @@ onMounted(() => {
         </label>
         <button :disabled="!store.settings.scoring.key || testing" @click="testScoring">{{ testing ? '测试中…' : '测试' }}</button>
       </div>
+      <div class="row">
+        <label for="score-mode">打分方式</label>
+        <select id="score-mode" :value="store.settings.scoring.mode" @change="setScoring('mode', $event.target.value)">
+          <option value="fast">快速：几秒出结果（推荐）</option>
+          <option value="precise">精准：模型逐字判断，约 10–30 秒</option>
+        </select>
+      </div>
+      <p class="muted">快速：先由程序把朗读和课文逐字对照，再让模型看一眼可疑的字并写评语；模型暂时连不上时照样出分数。精准：全部交给模型思考，较慢，偶尔更会判断生僻字。</p>
       <p v-if="scoringMsg">{{ scoringMsg }}</p>
     </section>
 

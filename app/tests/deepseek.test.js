@@ -17,15 +17,30 @@ test('transcribe posts the wav as multipart with the key', async () => {
   expect(seen.init.body.get('file')).toBeInstanceOf(Blob)
 })
 
-test('chatJSON uses deepseek-reasoner with json output and returns the content', async () => {
+test('chatJSON defaults to deepseek-flash with thinking on, and returns the content', async () => {
   let body
   const fetchImpl = async (_url, init) => {
     body = JSON.parse(init.body)
     return new Response(JSON.stringify({ choices: [{ message: { content: '{"a":1}' } }] }))
   }
   expect(await chatJSON('sk-x', [{ role: 'user', content: 'hi' }], { fetchImpl })).toBe('{"a":1}')
-  expect(body.model).toBe('deepseek-reasoner')
+  expect(body.model).toBe('deepseek-flash')
+  expect(body.thinking).toEqual({ type: 'enabled' })
+  expect(body.reasoning_effort).toBe('high')
   expect(body.response_format).toEqual({ type: 'json_object' })
+})
+
+test('chatJSON can switch thinking off for quick answers', async () => {
+  let body
+  const fetchImpl = async (_url, init) => {
+    body = JSON.parse(init.body)
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{}' } }] }))
+  }
+  await chatJSON('sk-x', [], { fetchImpl, thinking: false })
+  expect(body.model).toBe('deepseek-flash')
+  expect(body.thinking).toEqual({ type: 'disabled' })
+  expect(body.reasoning_effort).toBeUndefined()
+  expect(body.temperature).toBe(0)
 })
 
 test('errors are classified', async () => {

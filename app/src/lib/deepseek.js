@@ -45,12 +45,17 @@ export async function transcribe(key, wav, opts = {}) {
   return { text: (j.text ?? '').trim(), durationMs: j.duration_ms ?? 0 }
 }
 
-export async function chatJSON(key, messages, opts = {}) {
+// thinking: true (default) lets the model reason first: slow (10–30 s) but
+// reliable for matching texts. false answers in about a second.
+export async function chatJSON(key, messages, { thinking = true, ...opts } = {}) {
+  const mode = thinking
+    ? { thinking: { type: 'enabled' }, reasoning_effort: 'high' }
+    : { thinking: { type: 'disabled' }, temperature: 0 }
   const j = await call(`${BASE}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: 'deepseek-reasoner', response_format: { type: 'json_object' }, messages }),
-  }, { timeoutMs: 90000, ...opts })
+    body: JSON.stringify({ model: 'deepseek-flash', ...mode, response_format: { type: 'json_object' }, messages }),
+  }, { timeoutMs: thinking ? 90000 : 20000, ...opts })
   return j.choices?.[0]?.message?.content ?? ''
 }
 

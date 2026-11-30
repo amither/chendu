@@ -16,7 +16,7 @@ const DEFAULT_TTS = {
   cn: { voiceURI: '', rate: 0.8, engine: 'system', dsVoice: 'stella', preferReal: true },
   en: { voiceURI: '', rate: 0.85, engine: 'system', dsVoice: 'stella', preferReal: true },
 }
-const DEFAULT_SCORING = { key: '', auto: true }
+const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
   const withDefaults = (s = {}) => ({
     pinyin: true,
     ...s,
