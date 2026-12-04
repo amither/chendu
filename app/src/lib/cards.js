@@ -68,3 +68,10 @@ export function recordDraw(collected, id, date) {
   const had = collected[id]
   return { ...collected, [id]: { count: (had?.count ?? 0) + 1, first: had?.first ?? date } }
 }
+
+// Cards are earned by consistency: one guaranteed card each time a subject's
+// streak reaches a multiple of everyDays (7 by default), never otherwise.
+export function isCardDay(streak, everyDays) {
+  const every = Math.floor(everyDays)
+  return streak > 0 && every > 0 && streak % every === 0
+}

@@ -84,3 +84,25 @@ test('recordDraw counts duplicates and keeps the first date', () => {
   expect(recordDraw({ a: { count: 1, first: '2026-12-01' } }, 'a', '2026-12-04').a)
     .toEqual({ count: 2, first: '2026-12-01' })
 })
+
+// ---- cards are earned by consistency, not by chance ----
+import { isCardDay } from '../src/lib/cards.js'
+
+test('a card is due on every multiple of the configured streak', () => {
+  expect(isCardDay(7, 7)).toBe(true)
+  expect(isCardDay(14, 7)).toBe(true)
+  expect(isCardDay(21, 7)).toBe(true)
+  expect(isCardDay(6, 7)).toBe(false)
+  expect(isCardDay(8, 7)).toBe(false)
+  expect(isCardDay(3, 3)).toBe(true)
+  expect(isCardDay(1, 1)).toBe(true) // every day, if the parent sets it so
+  expect(isCardDay(0, 7)).toBe(false) // no streak, no card
+})
+
+test('a nonsense interval never drops a card instead of dropping every time', () => {
+  expect(isCardDay(7, 0)).toBe(false)
+  expect(isCardDay(7, -7)).toBe(false)
+  expect(isCardDay(7, NaN)).toBe(false)
+  expect(isCardDay(7, 7.9)).toBe(true) // 14 too: multiples of the floor
+  expect(isCardDay(14, 7.9)).toBe(true)
+})

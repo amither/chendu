@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { setActivePinia, createPinia } from 'pinia'
 import { getDB, resetDB } from '../src/lib/db.js'
 import { useAppStore } from '../src/stores/app.js'
-import { dateKey } from '../src/lib/streak.js'
+import { addDays, dateKey } from '../src/lib/streak.js'
 
 const plan = (id, subject, order) => ({
   id, subject, title: id, order,
@@ -164,19 +164,28 @@ test('scoring mode defaults to fast and survives a backup round trip', async () 
   expect(s.settings.scoring).toMatchObject({ mode: 'fast', key: 'sk-secret' })
 })
 
-test('finishing the day draws a card, records it, and reports it for the reveal', async () => {
+// Cards are earned by keeping a streak: every `everyDays` days in a row, the
+// read that finishes that day brings one card. Other days give only the star.
+const seedStreak = async (n) => {
+  const db = await getDB()
+  for (let i = 1; i <= n; i++) await db.put('checkins', { date: addDays(dateKey(), -i), cn: true })
+}
+
+test('a card comes only when the streak reaches the configured days', async () => {
   const s = useAppStore()
+  await seedStreak(6) // six days in a row before today
   await s.load()
-  const spy = vi.spyOn(Math, 'random')
-  spy.mockReturnValue(0) // common, first of that rarity
-  expect((await s.read('cn', 0)).card).toBeNull() // mid-day: nothing
-  const r1 = await s.read('cn', 1)
-  expect(r1.card).toMatchObject({ id: 'common/哪吒', name: '哪吒', isNew: true })
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0)
+  expect(s.streakOf('cn')).toBe(6)
+  expect((await s.read('cn', 0)).card).toBeNull() // mid-day read
+  const { card } = await s.read('cn', 1) // finishes today: streak 7
+  expect(s.streakOf('cn')).toBe(7)
+  expect(card).toMatchObject({ id: 'common/哪吒', name: '哪吒', isNew: true })
   expect(s.cards['common/哪吒']).toEqual({ count: 1, first: dateKey() })
   expect(s.pendingCard).toMatchObject({ id: 'common/哪吒' })
   s.takeCard()
   expect(s.pendingCard).toBeNull()
-  // reload from the database: the collection is kept
+  // the collection is kept
   setActivePinia(createPinia())
   const again = useAppStore()
   await again.load()
@@ -184,38 +193,37 @@ test('finishing the day draws a card, records it, and reports it for the reveal'
   spy.mockRestore()
 })
 
-test('a mid-day read leaves the reveal empty, and duplicates are counted', async () => {
+test('finishing a day short of the milestone gives only the star', async () => {
   const s = useAppStore()
+  await seedStreak(3)
   await s.load()
-  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99)
-  expect((await s.read('cn', 0)).card).toBeNull() // mid-day reads never draw
-  expect(s.pendingCard).toBeNull()
-  await s.recordCard({ id: 'legendary/孙悟空', rarity: 'legendary' })
-  const dup = await s.recordCard({ id: 'legendary/孙悟空', rarity: 'legendary' })
-  expect(s.cards['legendary/孙悟空'].count).toBe(2)
-  expect(dup).toMatchObject({ id: 'legendary/孙悟空', isNew: false, count: 2 })
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0)
+  await s.read('cn', 0)
+  expect((await s.read('cn', 1)).card).toBeNull()
+  expect(s.streakOf('cn')).toBe(4)
+  expect(s.stars()).toBe(4) // the stars still come
   spy.mockRestore()
 })
 
-test('collection progress counts distinct cards', async () => {
+test('the milestone is configurable from settings', async () => {
   const s = useAppStore()
   await s.load()
-  expect(s.cardProgress()).toEqual({ have: 0, total: 4 })
-  await s.recordCard({ id: 'common/哪吒', rarity: 'common' })
-  await s.recordCard({ id: 'common/哪吒', rarity: 'common' })
-  await s.recordCard({ id: 'legendary/孙悟空', rarity: 'legendary' })
-  expect(s.cardProgress()).toEqual({ have: 2, total: 4 })
+  await s.setSetting('cards', { ...s.settings.cards, everyDays: 1 })
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0)
+  await s.read('cn', 0)
+  expect((await s.read('cn', 1)).card).toBeTruthy()
+  spy.mockRestore()
 })
 
-test('card drawing follows the setting and can be turned off', async () => {
+test('turning cards off means never, even at a milestone', async () => {
   const s = useAppStore()
+  await seedStreak(6)
   await s.load()
+  await s.setSetting('cards', { ...s.settings.cards, enabled: false })
   const spy = vi.spyOn(Math, 'random').mockReturnValue(0)
-  await s.setSetting('cards', { enabled: false })
   await s.read('cn', 0)
-  expect((await s.read('cn', 1)).card).toBeNull() // day 1 finished, drawing is off
-  await s.setSetting('cards', { enabled: true })
-  expect((await s.read('cn', 0)).card).toBeTruthy() // day 2 finished (it has a single item)
-  expect(Object.keys(s.cards)).toHaveLength(1)
+  expect((await s.read('cn', 1)).card).toBeNull()
+  expect(s.streakOf('cn')).toBe(7)
+  expect(s.cards).toEqual({})
   spy.mockRestore()
 })
