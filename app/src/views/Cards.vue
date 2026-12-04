@@ -26,7 +26,7 @@ const progress = computed(() => store.cardProgress())
       <h1>西游记图鉴</h1>
       <span class="muted">{{ progress.have }} / {{ progress.total }}</span>
     </div>
-    <p class="muted hint">每天读完一科，就抽一张卡。把 24 位人物都集齐吧！</p>
+    <p class="muted hint">每天读完一科，就抽一张卡。把 39 位人物都集齐吧！</p>
 
     <section v-for="g in groups" :key="g.rarity" class="group">
       <h2>{{ g.label }} <small class="muted">{{ g.have }} / {{ g.cards.length }}</small></h2>

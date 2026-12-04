@@ -1,21 +1,24 @@
 import { test, expect } from 'vitest'
 import { DECK, RARITY, drawFrom, pickCard, recordDraw } from '../src/lib/cards.js'
 
-test('the deck has 24 distinct characters with everything a card shows', () => {
-  expect(DECK).toHaveLength(24)
-  expect(new Set(DECK.map((c) => c.id)).size).toBe(24)
+test('the deck has 39 distinct characters with everything a card shows', () => {
+  expect(DECK).toHaveLength(39)
+  expect(new Set(DECK.map((c) => c.id)).size).toBe(39)
   for (const c of DECK) {
     expect(c, c.id).toMatchObject({ name: expect.any(String), title: expect.any(String), treasure: expect.any(String), emoji: expect.any(String) })
     expect(Object.keys(RARITY)).toContain(c.rarity)
   }
   const count = (r) => DECK.filter((c) => c.rarity === r).length
-  expect([count('legendary'), count('rare'), count('common')]).toEqual([4, 8, 12])
+  expect([count('legendary'), count('rare'), count('common')]).toEqual([4, 8, 27])
 })
 
-test('the characters the user picked are in the deck', () => {
-  for (const name of ['孙悟空', '观音菩萨', '如来佛祖', '玉皇大帝', '太上老君', '王母娘娘', '托塔李天王', '嫦娥', '玉兔', '白骨精', '红孩儿'])
+test('every character in the supplied card art is in the deck', () => {
+  for (const name of ['孙悟空', '观音菩萨', '如来佛祖', '玉皇大帝', '猪八戒', '沙僧', '唐僧', '白龙马', '牛魔王', '红孩儿', '白骨精', '二郎神',
+    '哪吒', '铁扇公主', '金角大王', '银角大王', '蜘蛛精', '东海龙王', '太白金星', '太上老君', '王母娘娘', '托塔李天王', '嫦娥',
+    '六耳猕猴', '黄风怪', '黄眉怪', '黑熊精', '菩提祖师', '镇元大仙', '弥勒佛', '文殊菩萨', '普贤菩萨', '地藏王菩萨', '土地公',
+    '白象精', '青狮精', '金翅大鹏雕', '蝎子精', '虎力大仙'])
     expect(DECK.some((c) => c.name === name), name).toBe(true)
-  for (const name of ['山神', '小妖', '巡山小校', '九头虫', '黄袍怪', '赛太岁', '黄风怪'])
+  for (const name of ['山神', '小妖', '巡山小校', '九头虫', '黄袍怪', '赛太岁', '玉兔'])
     expect(DECK.some((c) => c.name === name), name).toBe(false)
 })
 
