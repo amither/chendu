@@ -19,7 +19,7 @@ const progress = computed(() => store.cardProgress())
       <h1>西游记图鉴</h1>
       <span class="muted">{{ progress.have }} / {{ progress.total }}</span>
     </div>
-    <p class="muted hint">每天读完一科，就抽一张卡。把 {{ progress.total }} 位人物都集齐吧！</p>
+    <p class="muted hint">连续打卡满 {{ store.settings.cards.everyDays }} 天就有一张卡。把 {{ progress.total }} 位人物都集齐吧！</p>
 
     <p v-if="!progress.total" class="muted hint">还没有卡片资源包。请家长运行 <code>python3 scripts/build_cards.py</code> 生成后再部署。</p>
 

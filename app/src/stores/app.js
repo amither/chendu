@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { getDB } from '../lib/db.js'
 import { newProgress, recordRead, dayItems } from '../lib/progress.js'
-import { drawFrom, loadDeck, recordDraw } from '../lib/cards.js'
+import { drawFrom, isCardDay, loadDeck, recordDraw } from '../lib/cards.js'
 import { dateKey, markCheckin, streak, starCount } from '../lib/streak.js'
 
 // Reactive proxies can't be structured-cloned into IndexedDB.
@@ -23,7 +23,7 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
     ...s,
     tts: { cn: { ...DEFAULT_TTS.cn, ...s.tts?.cn }, en: { ...DEFAULT_TTS.en, ...s.tts?.en } },
     scoring: { ...DEFAULT_SCORING, ...s.scoring },
-    cards: { enabled: true, ...s.cards },
+    cards: { enabled: true, everyDays: 7, ...s.cards },
   })
   const settings = ref(withDefaults())
   // 西游记人物卡 collection: { [id]: { count, first } }
@@ -109,13 +109,16 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
       checkins.value[day] = entry
       await (await getDB()).put('checkins', plain(entry))
     }
-    const card = await maybeDraw(dayComplete)
+    const card = await maybeDraw(dayComplete, subject)
     return { dayComplete, finished: next.finished, card }
   }
 
-  // Only the read that finishes the day draws a card.
-  async function maybeDraw(dayComplete) {
+  // A card is earned by keeping a streak: every `everyDays` consecutive days
+  // of a subject, the read that finishes that day brings one. Otherwise only
+  // the star is given.
+  async function maybeDraw(dayComplete, subject) {
     if (!dayComplete || !settings.value.cards.enabled) return null
+    if (!isCardDay(streakOf(subject), settings.value.cards.everyDays)) return null
     const card = drawFrom(deck.value, Math.random)
     return card ? recordCard(card) : null
   }

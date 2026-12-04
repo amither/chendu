@@ -288,15 +288,23 @@ onMounted(() => {
 
     <section class="card">
       <h2>读书卡片</h2>
-      <p class="muted">每天读完一科，随机抽到一张西游记人物卡（普通 50%、稀有 30%、传说 20%），攒在首页右上角的图鉴里。</p>
+      <p class="muted">坚持打卡的奖励：每连续打卡满几天，就必定抽到一张人物卡（普通 50%、稀有 30%、传说 20%）。其他日子只加星星，不发卡。</p>
       <div class="row">
         <label class="check">
           <input type="checkbox" :checked="store.settings.cards.enabled"
                  @change="store.setSetting('cards', { ...store.settings.cards, enabled: $event.target.checked })" />
-          开启抽卡
+          开启卡片奖励
+        </label>
+        <label class="check">
+          每连续
+          <input class="days" type="number" inputmode="numeric" min="1" max="60"
+                 :value="store.settings.cards.everyDays"
+                 @change="store.setSetting('cards', { ...store.settings.cards, everyDays: Math.min(60, Math.max(1, Number($event.target.value) || 7)) })" />
+          天发一张卡
         </label>
         <button @click="router.push('/cards')">🎴 查看图鉴</button>
       </div>
+      <p class="muted">语文和英语各算各的：哪一科连续满 {{ store.settings.cards.everyDays }} 天，就在那一科打卡时发卡。</p>
     </section>
 
     <section class="card">
@@ -382,4 +390,5 @@ select, input[type=file] { font-size: 22px; padding: 12px; border-radius: 12px; 
 .key { font-size: 20px; padding: 12px; border-radius: 12px; border: 1px solid #ddd; min-width: 360px; }
 .check { display: flex; align-items: center; gap: 8px; }
 .check input { width: 24px; height: 24px; }
+.days { width: 84px; font-size: 22px; padding: 10px; border-radius: 12px; border: 1px solid #ddd; text-align: center; }
 </style>
