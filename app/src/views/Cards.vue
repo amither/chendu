@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app.js'
 import { groupByRarity } from '../lib/cards.js'
 import CardFace from '../components/CardFace.vue'
-import { RARITY } from '../lib/cards.js'
+import CardViewer from '../components/CardViewer.vue'
 
 const store = useAppStore()
 const router = useRouter()
@@ -37,33 +37,12 @@ const open = (c) => { if (store.cards[c.id]) viewing.value = c }
       </div>
     </section>
 
-    <Teleport to="body">
-      <div v-if="viewing" class="viewer" @click.self="viewing = null">
-        <CardFace :card="viewing" :count="store.cards[viewing.id]?.count" size="full" />
-        <p class="who">{{ viewing.name }}</p>
-        <p class="muted sub">
-          {{ RARITY[viewing.rarity].label }} · 已有 {{ store.cards[viewing.id]?.count }} 张
-          <template v-if="store.cards[viewing.id]?.first"> · 第一次 {{ store.cards[viewing.id].first }}</template>
-        </p>
-        <button class="primary" @click="viewing = null">关闭</button>
-      </div>
-    </Teleport>
+    <CardViewer :card="viewing" :info="viewing && store.cards[viewing.id]" @close="viewing = null" />
   </main>
 </template>
 
 <style scoped>
 .hint { font-size: 20px; margin-bottom: 20px; }
-.viewer {
-  position: fixed; inset: 0; z-index: 40; padding: 24px;
-  background: rgba(40, 30, 20, .62); backdrop-filter: blur(3px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  animation: fade-in .15s ease-out;
-}
-.viewer :deep(.card-face) { animation: lift .2s ease-out; }
-.who { font-size: 40px; font-weight: 700; color: #fff; margin: 6px 0 0; }
-.sub { color: #efe6d8; margin: 0 0 6px; }
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes lift { from { opacity: 0; transform: scale(.94); } }
 .group { margin-bottom: 28px; }
 .group h2 { font-size: 26px; margin: 0 0 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, 168px); gap: 18px; }
