@@ -389,6 +389,13 @@ select, input[type=file] { font-size: 22px; padding: 12px; border-radius: 12px; 
 .tts-row strong { width: 48px; }
 .key { font-size: 20px; padding: 12px; border-radius: 12px; border: 1px solid #ddd; min-width: 360px; }
 .check { display: flex; align-items: center; gap: 8px; }
-.check input { width: 24px; height: 24px; }
-.days { width: 84px; font-size: 22px; padding: 10px; border-radius: 12px; border: 1px solid #ddd; text-align: center; }
+.check input[type="checkbox"] { width: 24px; height: 24px; }
+.days {
+  width: 110px; height: 56px; font-size: 26px; font-weight: 600;
+  padding: 8px 12px; border-radius: 14px; border: 2px solid var(--accent);
+  background: var(--card); text-align: center;
+  /* iPad Safari draws number inputs with its own tiny spinner; hide it. */
+  -webkit-appearance: none; appearance: textfield;
+}
+.days::-webkit-inner-spin-button, .days::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 </style>
