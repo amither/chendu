@@ -109,11 +109,10 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
     return { dayComplete, finished: next.finished, card }
   }
 
-  // Each counted read may drop a card; finishing the day's owns the higher chance.
+  // Only the read that finishes the day draws a card.
   async function maybeDraw(dayComplete) {
-    if (!settings.value.cards.enabled) return null
-    const card = drawFrom(Math.random, { chance: dayComplete ? 'day' : 'read' })
-    return card ? recordCard(card) : null
+    if (!dayComplete || !settings.value.cards.enabled) return null
+    return recordCard(drawFrom(Math.random))
   }
 
   // Adds a card to the collection (counting duplicates) and queues it for the reveal.

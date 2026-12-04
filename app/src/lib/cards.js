@@ -36,15 +36,11 @@ export const DECK = [
   { id: 'yutu', name: '玉兔', title: '月宫捣药', treasure: '玉杵', emoji: '🐰', rarity: 'common' },
 ]
 
-// What one "读完一遍" can produce. All random: mostly nothing at all.
-export const CHANCE = { read: 0.2, day: 0.6 }
-// Once something drops, which rarity (common | rare | legendary).
-const RARITY_ODDS = [[0.85, 'common'], [0.98, 'rare'], [1, 'legendary']]
+// A card drops every time a day's reading is finished (exactly one a day):
+// common 50%, rare 30%, legendary 20%.
+const RARITY_ODDS = [[0.5, 'common'], [0.8, 'rare'], [1, 'legendary']]
 
-export function drawFrom(rand = Math.random, { chance = 'read' } = {}) {
-  const roll = rand()
-  if (roll >= CHANCE[chance]) return null
-  // Use the same roll to pick the rarity, so one random number per draw.
+export function drawFrom(rand = Math.random) {
   const r = rand()
   const rarity = RARITY_ODDS.find(([upTo]) => r < upTo)[1]
   return pickCard(rarity, rand)
