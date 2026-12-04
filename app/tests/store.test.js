@@ -190,11 +190,11 @@ test('a mid-day read leaves the reveal empty, and duplicates are counted', async
 test('collection progress counts distinct cards', async () => {
   const s = useAppStore()
   await s.load()
-  expect(s.cardProgress()).toEqual({ have: 0, total: 24 })
+  expect(s.cardProgress()).toEqual({ have: 0, total: 39 })
   await s.recordCard({ id: 'nezha', rarity: 'common' })
   await s.recordCard({ id: 'nezha', rarity: 'common' })
   await s.recordCard({ id: 'wukong', rarity: 'legendary' })
-  expect(s.cardProgress()).toEqual({ have: 2, total: 24 })
+  expect(s.cardProgress()).toEqual({ have: 2, total: 39 })
 })
 
 test('card drawing follows the setting and can be turned off', async () => {

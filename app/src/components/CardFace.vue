@@ -16,7 +16,7 @@ const artFailed = ref(false)
   <div class="card-face" :class="[card.rarity, size, { back }]">
     <div class="rarity">{{ RARITY[card.rarity].label }} {{ RARITY[card.rarity].emoji }}</div>
     <div class="art">
-      <img v-if="!back && !artFailed" :src="`./cards/${card.id}.png`" :alt="card.name" @error="artFailed = true" />
+      <img v-if="!back && !artFailed" :src="`./cards/${card.id}.jpg`" :alt="card.name" @error="artFailed = true" />
       <span v-else class="glyph">{{ back ? '❓' : card.emoji }}</span>
       <span v-if="count > 1 && !back" class="count">×{{ count }}</span>
     </div>
