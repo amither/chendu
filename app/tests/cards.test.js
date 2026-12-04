@@ -1,53 +1,86 @@
 import { test, expect } from 'vitest'
-import { DECK, RARITY, drawFrom, pickCard, recordDraw } from '../src/lib/cards.js'
+import { RARITY, RARITY_DIRS, parseManifest, loadDeck, drawFrom, pickCard, recordDraw, groupByRarity } from '../src/lib/cards.js'
 
-test('the deck has 39 distinct characters with everything a card shows', () => {
-  expect(DECK).toHaveLength(39)
-  expect(new Set(DECK.map((c) => c.id)).size).toBe(39)
-  for (const c of DECK) {
-    expect(c, c.id).toMatchObject({ name: expect.any(String), title: expect.any(String), treasure: expect.any(String), emoji: expect.any(String) })
-    expect(Object.keys(RARITY)).toContain(c.rarity)
+// A deck is whatever the resource pack contains; the code knows no character names.
+const manifest = {
+  version: 1,
+  cards: [
+    { id: 'legendary/孙悟空', name: '孙悟空', rarity: 'legendary', img: 'cards/legendary/孙悟空.jpg' },
+    { id: 'rare/唐僧', name: '唐僧', rarity: 'rare', img: 'cards/rare/唐僧.jpg' },
+    { id: 'common/哪吒', name: '哪吒', rarity: 'common', img: 'cards/common/哪吒.jpg' },
+    { id: 'common/土地公', name: '土地公', rarity: 'common', img: 'cards/common/土地公.jpg' },
+  ],
+}
+const deck = parseManifest(manifest)
+const seq = (...v) => ((i) => () => v[Math.min(i++, v.length - 1)])(0)
+
+test('the three rarities map to the folder names of the resource pack', () => {
+  expect(Object.keys(RARITY).sort()).toEqual(['common', 'legendary', 'rare'])
+  expect(RARITY_DIRS).toEqual({ 传说: 'legendary', 稀有: 'rare', 普通: 'common' })
+})
+
+test('parseManifest keeps only usable entries and never invents names', () => {
+  expect(deck).toHaveLength(4)
+  expect(deck[0]).toEqual({ id: 'legendary/孙悟空', name: '孙悟空', rarity: 'legendary', img: 'cards/legendary/孙悟空.jpg' })
+  const messy = parseManifest({
+    cards: [
+      { id: 'a', name: 'A', rarity: 'common', img: 'cards/common/a.jpg' },
+      { id: 'b', name: 'B', rarity: 'mythic', img: 'x.jpg' }, // unknown rarity
+      { id: 'c', rarity: 'rare', img: 'x.jpg' }, // no name
+      { id: 'a', name: 'dup', rarity: 'rare', img: 'y.jpg' }, // duplicate id
+      'nonsense',
+    ],
+  })
+  expect(messy.map((c) => c.id)).toEqual(['a'])
+  expect(parseManifest(null)).toEqual([])
+  expect(parseManifest({ cards: 'x' })).toEqual([])
+})
+
+test('loadDeck reads the pack manifest, and an empty deck when there is none', async () => {
+  let asked
+  const ok = async (url) => {
+    asked = url
+    return { ok: true, json: async () => manifest }
   }
-  const count = (r) => DECK.filter((c) => c.rarity === r).length
-  expect([count('legendary'), count('rare'), count('common')]).toEqual([4, 8, 27])
+  expect(await loadDeck(ok)).toHaveLength(4)
+  expect(asked).toBe('./cards/manifest.json')
+  expect(await loadDeck(async () => ({ ok: false }))).toEqual([])
+  expect(await loadDeck(async () => { throw new Error('offline') })).toEqual([])
 })
-
-test('every character in the supplied card art is in the deck', () => {
-  for (const name of ['孙悟空', '观音菩萨', '如来佛祖', '玉皇大帝', '猪八戒', '沙僧', '唐僧', '白龙马', '牛魔王', '红孩儿', '白骨精', '二郎神',
-    '哪吒', '铁扇公主', '金角大王', '银角大王', '蜘蛛精', '东海龙王', '太白金星', '太上老君', '王母娘娘', '托塔李天王', '嫦娥',
-    '六耳猕猴', '黄风怪', '黄眉怪', '黑熊精', '菩提祖师', '镇元大仙', '弥勒佛', '文殊菩萨', '普贤菩萨', '地藏王菩萨', '土地公',
-    '白象精', '青狮精', '金翅大鹏雕', '蝎子精', '虎力大仙'])
-    expect(DECK.some((c) => c.name === name), name).toBe(true)
-  for (const name of ['山神', '小妖', '巡山小校', '九头虫', '黄袍怪', '赛太岁', '玉兔'])
-    expect(DECK.some((c) => c.name === name), name).toBe(false)
-})
-
-// rand() feeds the rolls in order: first whether anything drops, then rarity.
-const seq = (...values) => (i => () => values[Math.min(i++, values.length - 1)])(0)
 
 test('odds: common 50%, rare 30%, legendary 20%', () => {
-  expect(drawFrom(seq(0.0)).rarity).toBe('common')
-  expect(drawFrom(seq(0.499)).rarity).toBe('common')
-  expect(drawFrom(seq(0.5)).rarity).toBe('rare')
-  expect(drawFrom(seq(0.799)).rarity).toBe('rare')
-  expect(drawFrom(seq(0.8)).rarity).toBe('legendary')
-  expect(drawFrom(seq(0.9999)).rarity).toBe('legendary')
+  expect(drawFrom(deck, seq(0.0)).rarity).toBe('common')
+  expect(drawFrom(deck, seq(0.499)).rarity).toBe('common')
+  expect(drawFrom(deck, seq(0.5)).rarity).toBe('rare')
+  expect(drawFrom(deck, seq(0.799)).rarity).toBe('rare')
+  expect(drawFrom(deck, seq(0.8)).rarity).toBe('legendary')
+  expect(drawFrom(deck, seq(0.9999)).rarity).toBe('legendary')
 })
 
-test('pickCard draws within the rarity from the deck', () => {
-  for (const rarity of Object.keys(RARITY)) {
-    for (let i = 0; i < 50; i++) {
-      const c = pickCard(rarity)
-      expect(c.rarity).toBe(rarity)
-      expect(DECK).toContain(c)
-    }
-  }
-  expect(pickCard('rare', () => 0)).toBe(DECK.filter((c) => c.rarity === 'rare')[0])
-  expect(pickCard('rare', () => 0.999)).toBe(DECK.filter((c) => c.rarity === 'rare').at(-1))
+test('a pack missing a rarity still draws: the roll falls back to what exists', () => {
+  const onlyCommon = parseManifest({ cards: [{ id: 'c/x', name: 'x', rarity: 'common', img: 'a.jpg' }] })
+  expect(drawFrom(onlyCommon, seq(0.9999)).id).toBe('c/x') // rolled legendary, got the only card
+  const noCommon = deck.filter((c) => c.rarity !== 'common')
+  expect(drawFrom(noCommon, seq(0.1)).rarity).toBe('rare') // rolled common → next rarity up
+  expect(drawFrom([], seq(0.5))).toBeNull()
+})
+
+test('pickCard spreads over the pool of that rarity', () => {
+  expect(pickCard(deck, 'common', () => 0).name).toBe('哪吒')
+  expect(pickCard(deck, 'common', () => 0.999).name).toBe('土地公')
+  expect(pickCard(deck, 'legendary', () => 0.5).name).toBe('孙悟空')
+  expect(pickCard(deck, 'rare', () => 0).name).toBe('唐僧')
+})
+
+test('groupByRarity lists legendary first and counts what is collected', () => {
+  const groups = groupByRarity(deck, { 'common/哪吒': { count: 2 } })
+  expect(groups.map((g) => [g.rarity, g.cards.length, g.have])).toEqual([
+    ['legendary', 1, 0], ['rare', 1, 0], ['common', 2, 1],
+  ])
 })
 
 test('recordDraw counts duplicates and keeps the first date', () => {
-  expect(recordDraw({}, 'wukong', '2026-12-04')).toEqual({ wukong: { count: 1, first: '2026-12-04' } })
-  const twice = recordDraw({ wukong: { count: 1, first: '2026-12-01' } }, 'wukong', '2026-12-04')
-  expect(twice.wukong).toEqual({ count: 2, first: '2026-12-01' })
+  expect(recordDraw({}, 'a', '2026-12-04')).toEqual({ a: { count: 1, first: '2026-12-04' } })
+  expect(recordDraw({ a: { count: 1, first: '2026-12-01' } }, 'a', '2026-12-04').a)
+    .toEqual({ count: 2, first: '2026-12-01' })
 })

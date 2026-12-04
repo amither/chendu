@@ -14,7 +14,17 @@ const plan = (id, subject, order) => ({
   ] }],
 })
 
+// The app reads its cards from the resource pack (public/cards/manifest.json).
+// Tests serve a small stand-in pack through the same loader.
+const PACK = { cards: [
+  { id: 'common/哪吒', name: '哪吒', rarity: 'common', img: 'cards/common/哪吒.jpg' },
+  { id: 'common/土地公', name: '土地公', rarity: 'common', img: 'cards/common/土地公.jpg' },
+  { id: 'rare/唐僧', name: '唐僧', rarity: 'rare', img: 'cards/rare/唐僧.jpg' },
+  { id: 'legendary/孙悟空', name: '孙悟空', rarity: 'legendary', img: 'cards/legendary/孙悟空.jpg' },
+] }
+
 beforeEach(async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => PACK })))
   globalThis.indexedDB = new IDBFactory()
   resetDB()
   setActivePinia(createPinia())
@@ -161,16 +171,16 @@ test('finishing the day draws a card, records it, and reports it for the reveal'
   spy.mockReturnValue(0) // common, first of that rarity
   expect((await s.read('cn', 0)).card).toBeNull() // mid-day: nothing
   const r1 = await s.read('cn', 1)
-  expect(r1.card).toMatchObject({ id: 'nezha', name: '哪吒', isNew: true })
-  expect(s.cards.nezha).toEqual({ count: 1, first: dateKey() })
-  expect(s.pendingCard).toMatchObject({ id: 'nezha' })
+  expect(r1.card).toMatchObject({ id: 'common/哪吒', name: '哪吒', isNew: true })
+  expect(s.cards['common/哪吒']).toEqual({ count: 1, first: dateKey() })
+  expect(s.pendingCard).toMatchObject({ id: 'common/哪吒' })
   s.takeCard()
   expect(s.pendingCard).toBeNull()
   // reload from the database: the collection is kept
   setActivePinia(createPinia())
   const again = useAppStore()
   await again.load()
-  expect(again.cards.nezha.count).toBe(1)
+  expect(again.cards['common/哪吒'].count).toBe(1)
   spy.mockRestore()
 })
 
@@ -180,21 +190,21 @@ test('a mid-day read leaves the reveal empty, and duplicates are counted', async
   const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99)
   expect((await s.read('cn', 0)).card).toBeNull() // mid-day reads never draw
   expect(s.pendingCard).toBeNull()
-  await s.recordCard({ id: 'wukong', rarity: 'legendary' })
-  const dup = await s.recordCard({ id: 'wukong', rarity: 'legendary' })
-  expect(s.cards.wukong.count).toBe(2)
-  expect(dup).toMatchObject({ id: 'wukong', isNew: false, count: 2 })
+  await s.recordCard({ id: 'legendary/孙悟空', rarity: 'legendary' })
+  const dup = await s.recordCard({ id: 'legendary/孙悟空', rarity: 'legendary' })
+  expect(s.cards['legendary/孙悟空'].count).toBe(2)
+  expect(dup).toMatchObject({ id: 'legendary/孙悟空', isNew: false, count: 2 })
   spy.mockRestore()
 })
 
 test('collection progress counts distinct cards', async () => {
   const s = useAppStore()
   await s.load()
-  expect(s.cardProgress()).toEqual({ have: 0, total: 39 })
-  await s.recordCard({ id: 'nezha', rarity: 'common' })
-  await s.recordCard({ id: 'nezha', rarity: 'common' })
-  await s.recordCard({ id: 'wukong', rarity: 'legendary' })
-  expect(s.cardProgress()).toEqual({ have: 2, total: 39 })
+  expect(s.cardProgress()).toEqual({ have: 0, total: 4 })
+  await s.recordCard({ id: 'common/哪吒', rarity: 'common' })
+  await s.recordCard({ id: 'common/哪吒', rarity: 'common' })
+  await s.recordCard({ id: 'legendary/孙悟空', rarity: 'legendary' })
+  expect(s.cardProgress()).toEqual({ have: 2, total: 4 })
 })
 
 test('card drawing follows the setting and can be turned off', async () => {

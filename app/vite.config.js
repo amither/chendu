@@ -31,7 +31,7 @@ export default defineConfig({
     versionFile,
     VitePWA({
       registerType: 'prompt',
-      workbox: { globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest,json}'] },
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: '337晨读',

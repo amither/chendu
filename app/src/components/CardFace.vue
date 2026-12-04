@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { RARITY } from '../lib/cards.js'
 
-// card: a DECK entry. `back` draws an uncollected card as a silhouette.
+// card: an entry of the card resource pack. `back` draws it as a silhouette.
 const props = defineProps({
   card: Object,
   back: Boolean,
@@ -16,13 +16,12 @@ const artFailed = ref(false)
   <div class="card-face" :class="[card.rarity, size, { back }]">
     <div class="rarity">{{ RARITY[card.rarity].label }} {{ RARITY[card.rarity].emoji }}</div>
     <div class="art">
-      <img v-if="!back && !artFailed" :src="`./cards/${card.id}.jpg`" :alt="card.name" @error="artFailed = true" />
-      <span v-else class="glyph">{{ back ? '❓' : card.emoji }}</span>
+      <img v-if="!back && !artFailed" :src="`./${card.img}`" :alt="card.name" @error="artFailed = true" />
+      <span v-else class="glyph">❓</span>
       <span v-if="count > 1 && !back" class="count">×{{ count }}</span>
     </div>
     <div class="name">{{ back ? '？？？' : card.name }}</div>
-    <div class="title">{{ back ? `集齐 ${card.rarity === 'legendary' ? RARITY[card.rarity].label : RARITY[card.rarity].label} 卡` : card.title }}</div>
-    <div class="treasure">{{ back ? '还没抽到' : `法宝：${card.treasure}` }}</div>
+    <div class="title">{{ back ? '还没抽到' : '★'.repeat(RARITY[card.rarity].stars) }}</div>
   </div>
 </template>
 

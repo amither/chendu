@@ -2,20 +2,13 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app.js'
-import { DECK, RARITY } from '../lib/cards.js'
+import { groupByRarity } from '../lib/cards.js'
 import CardFace from '../components/CardFace.vue'
 
 const store = useAppStore()
 const router = useRouter()
-const ORDER = ['legendary', 'rare', 'common']
-const groups = computed(() =>
-  ORDER.map((rarity) => ({
-    rarity,
-    label: RARITY[rarity].label,
-    cards: DECK.filter((c) => c.rarity === rarity),
-    have: DECK.filter((c) => c.rarity === rarity && store.cards[c.id]).length,
-  })),
-)
+// Everything comes from the resource pack; the app names no characters.
+const groups = computed(() => groupByRarity(store.deck, store.cards))
 const progress = computed(() => store.cardProgress())
 </script>
 
@@ -26,7 +19,9 @@ const progress = computed(() => store.cardProgress())
       <h1>西游记图鉴</h1>
       <span class="muted">{{ progress.have }} / {{ progress.total }}</span>
     </div>
-    <p class="muted hint">每天读完一科，就抽一张卡。把 39 位人物都集齐吧！</p>
+    <p class="muted hint">每天读完一科，就抽一张卡。把 {{ progress.total }} 位人物都集齐吧！</p>
+
+    <p v-if="!progress.total" class="muted hint">还没有卡片资源包。请家长运行 <code>python3 scripts/build_cards.py</code> 生成后再部署。</p>
 
     <section v-for="g in groups" :key="g.rarity" class="group">
       <h2>{{ g.label }} <small class="muted">{{ g.have }} / {{ g.cards.length }}</small></h2>
