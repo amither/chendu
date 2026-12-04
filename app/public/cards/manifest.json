@@ -1,0 +1,239 @@
+{
+ "version": 1,
+ "cards": [
+  {
+   "id": "legendary/如来佛祖",
+   "name": "如来佛祖",
+   "rarity": "legendary",
+   "img": "cards/legendary/如来佛祖.jpg"
+  },
+  {
+   "id": "legendary/孙悟空",
+   "name": "孙悟空",
+   "rarity": "legendary",
+   "img": "cards/legendary/孙悟空.jpg"
+  },
+  {
+   "id": "legendary/玉皇大帝",
+   "name": "玉皇大帝",
+   "rarity": "legendary",
+   "img": "cards/legendary/玉皇大帝.jpg"
+  },
+  {
+   "id": "legendary/观音菩萨",
+   "name": "观音菩萨",
+   "rarity": "legendary",
+   "img": "cards/legendary/观音菩萨.jpg"
+  },
+  {
+   "id": "rare/二郎神",
+   "name": "二郎神",
+   "rarity": "rare",
+   "img": "cards/rare/二郎神.jpg"
+  },
+  {
+   "id": "rare/唐僧",
+   "name": "唐僧",
+   "rarity": "rare",
+   "img": "cards/rare/唐僧.jpg"
+  },
+  {
+   "id": "rare/沙僧",
+   "name": "沙僧",
+   "rarity": "rare",
+   "img": "cards/rare/沙僧.jpg"
+  },
+  {
+   "id": "rare/牛魔王",
+   "name": "牛魔王",
+   "rarity": "rare",
+   "img": "cards/rare/牛魔王.jpg"
+  },
+  {
+   "id": "rare/猪八戒",
+   "name": "猪八戒",
+   "rarity": "rare",
+   "img": "cards/rare/猪八戒.jpg"
+  },
+  {
+   "id": "rare/白骨精",
+   "name": "白骨精",
+   "rarity": "rare",
+   "img": "cards/rare/白骨精.jpg"
+  },
+  {
+   "id": "rare/白龙马",
+   "name": "白龙马",
+   "rarity": "rare",
+   "img": "cards/rare/白龙马.jpg"
+  },
+  {
+   "id": "rare/红孩儿",
+   "name": "红孩儿",
+   "rarity": "rare",
+   "img": "cards/rare/红孩儿.jpg"
+  },
+  {
+   "id": "common/东海龙王",
+   "name": "东海龙王",
+   "rarity": "common",
+   "img": "cards/common/东海龙王.jpg"
+  },
+  {
+   "id": "common/六耳猕猴",
+   "name": "六耳猕猴",
+   "rarity": "common",
+   "img": "cards/common/六耳猕猴.jpg"
+  },
+  {
+   "id": "common/哪吒",
+   "name": "哪吒",
+   "rarity": "common",
+   "img": "cards/common/哪吒.jpg"
+  },
+  {
+   "id": "common/土地公",
+   "name": "土地公",
+   "rarity": "common",
+   "img": "cards/common/土地公.jpg"
+  },
+  {
+   "id": "common/地藏王菩萨",
+   "name": "地藏王菩萨",
+   "rarity": "common",
+   "img": "cards/common/地藏王菩萨.jpg"
+  },
+  {
+   "id": "common/太上老君",
+   "name": "太上老君",
+   "rarity": "common",
+   "img": "cards/common/太上老君.jpg"
+  },
+  {
+   "id": "common/太白金星",
+   "name": "太白金星",
+   "rarity": "common",
+   "img": "cards/common/太白金星.jpg"
+  },
+  {
+   "id": "common/嫦娥",
+   "name": "嫦娥",
+   "rarity": "common",
+   "img": "cards/common/嫦娥.jpg"
+  },
+  {
+   "id": "common/弥勒佛",
+   "name": "弥勒佛",
+   "rarity": "common",
+   "img": "cards/common/弥勒佛.jpg"
+  },
+  {
+   "id": "common/托塔李天王",
+   "name": "托塔李天王",
+   "rarity": "common",
+   "img": "cards/common/托塔李天王.jpg"
+  },
+  {
+   "id": "common/文殊菩萨",
+   "name": "文殊菩萨",
+   "rarity": "common",
+   "img": "cards/common/文殊菩萨.jpg"
+  },
+  {
+   "id": "common/普贤菩萨",
+   "name": "普贤菩萨",
+   "rarity": "common",
+   "img": "cards/common/普贤菩萨.jpg"
+  },
+  {
+   "id": "common/王母娘娘",
+   "name": "王母娘娘",
+   "rarity": "common",
+   "img": "cards/common/王母娘娘.jpg"
+  },
+  {
+   "id": "common/白象精",
+   "name": "白象精",
+   "rarity": "common",
+   "img": "cards/common/白象精.jpg"
+  },
+  {
+   "id": "common/菩提祖师",
+   "name": "菩提祖师",
+   "rarity": "common",
+   "img": "cards/common/菩提祖师.jpg"
+  },
+  {
+   "id": "common/虎力大仙",
+   "name": "虎力大仙",
+   "rarity": "common",
+   "img": "cards/common/虎力大仙.jpg"
+  },
+  {
+   "id": "common/蜘蛛精",
+   "name": "蜘蛛精",
+   "rarity": "common",
+   "img": "cards/common/蜘蛛精.jpg"
+  },
+  {
+   "id": "common/蝎子精",
+   "name": "蝎子精",
+   "rarity": "common",
+   "img": "cards/common/蝎子精.jpg"
+  },
+  {
+   "id": "common/金翅大鹏雕",
+   "name": "金翅大鹏雕",
+   "rarity": "common",
+   "img": "cards/common/金翅大鹏雕.jpg"
+  },
+  {
+   "id": "common/金角大王",
+   "name": "金角大王",
+   "rarity": "common",
+   "img": "cards/common/金角大王.jpg"
+  },
+  {
+   "id": "common/铁扇公主",
+   "name": "铁扇公主",
+   "rarity": "common",
+   "img": "cards/common/铁扇公主.jpg"
+  },
+  {
+   "id": "common/银角大王",
+   "name": "银角大王",
+   "rarity": "common",
+   "img": "cards/common/银角大王.jpg"
+  },
+  {
+   "id": "common/镇元大仙",
+   "name": "镇元大仙",
+   "rarity": "common",
+   "img": "cards/common/镇元大仙.jpg"
+  },
+  {
+   "id": "common/青狮精",
+   "name": "青狮精",
+   "rarity": "common",
+   "img": "cards/common/青狮精.jpg"
+  },
+  {
+   "id": "common/黄眉怪",
+   "name": "黄眉怪",
+   "rarity": "common",
+   "img": "cards/common/黄眉怪.jpg"
+  },
+  {
+   "id": "common/黄风怪",
+   "name": "黄风怪",
+   "rarity": "common",
+   "img": "cards/common/黄风怪.jpg"
+  },
+  {
+   "id": "common/黑熊精",
+   "name": "黑熊精",
+   "rarity": "common",
+   "img": "cards/common/黑熊精.jpg"
+  }
+ ]
+}

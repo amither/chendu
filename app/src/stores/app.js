@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { getDB } from '../lib/db.js'
 import { newProgress, recordRead, dayItems } from '../lib/progress.js'
-import { DECK, drawFrom, recordDraw } from '../lib/cards.js'
+import { drawFrom, loadDeck, recordDraw } from '../lib/cards.js'
 import { dateKey, markCheckin, streak, starCount } from '../lib/streak.js'
 
 // Reactive proxies can't be structured-cloned into IndexedDB.
@@ -28,6 +28,8 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
   const settings = ref(withDefaults())
   // 西游记人物卡 collection: { [id]: { count, first } }
   const cards = ref({})
+  // The card resource pack: whatever public/cards/manifest.json lists.
+  const deck = ref([])
   const pendingCard = ref(null) // drawn this read, waiting to be shown
   const loaded = ref(false)
   const pieceCache = new Map()
@@ -47,6 +49,8 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
     checkins.value = Object.fromEntries((await db.getAll('checkins')).map((c) => [c.date, c]))
     settings.value = withDefaults((await db.get('settings', 'app')) ?? {})
     cards.value = Object.fromEntries((await db.getAll('cards')).map((c) => [c.id, { count: c.count, first: c.first }]))
+    deck.value = await loadDeck()
+
     pieceCache.clear()
     for (const subject of SUBJECTS) {
       const p = progress.value[subject]
@@ -112,7 +116,8 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
   // Only the read that finishes the day draws a card.
   async function maybeDraw(dayComplete) {
     if (!dayComplete || !settings.value.cards.enabled) return null
-    return recordCard(drawFrom(Math.random))
+    const card = drawFrom(deck.value, Math.random)
+    return card ? recordCard(card) : null
   }
 
   // Adds a card to the collection (counting duplicates) and queues it for the reveal.
@@ -125,7 +130,11 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
   }
 
   const takeCard = () => { pendingCard.value = null }
-  const cardProgress = () => ({ have: Object.keys(cards.value).length, total: DECK.length })
+  // Only cards still in the pack count, so removing art also removes it here.
+  const cardProgress = () => ({
+    have: deck.value.filter((c) => cards.value[c.id]).length,
+    total: deck.value.length,
+  })
 
   const streakOf = (subject) => streak(checkins.value, subject, today.value)
   const stars = () => starCount(checkins.value)
@@ -192,7 +201,7 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
   }
 
   return {
-    plans, progress, checkins, settings, cards, pendingCard, loaded,
+    plans, progress, checkins, settings, cards, deck, pendingCard, loaded,
     load, plansFor, setPlan, todayItems, getPiece, read, streakOf, stars, todayEntry,
     setSetting, cloudTts, exportBackup, importBackup, recordCard, takeCard, cardProgress,
   }
