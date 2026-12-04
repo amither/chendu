@@ -2,238 +2,533 @@
  "version": 1,
  "cards": [
   {
-   "id": "legendary/如来佛祖",
+   "id": "西游记/legendary/如来佛祖",
    "name": "如来佛祖",
    "rarity": "legendary",
-   "img": "cards/legendary/如来佛祖.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/legendary/如来佛祖.jpg"
   },
   {
-   "id": "legendary/孙悟空",
+   "id": "西游记/legendary/孙悟空",
    "name": "孙悟空",
    "rarity": "legendary",
-   "img": "cards/legendary/孙悟空.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/legendary/孙悟空.jpg"
   },
   {
-   "id": "legendary/玉皇大帝",
+   "id": "西游记/legendary/玉皇大帝",
    "name": "玉皇大帝",
    "rarity": "legendary",
-   "img": "cards/legendary/玉皇大帝.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/legendary/玉皇大帝.jpg"
   },
   {
-   "id": "legendary/观音菩萨",
+   "id": "西游记/legendary/观音菩萨",
    "name": "观音菩萨",
    "rarity": "legendary",
-   "img": "cards/legendary/观音菩萨.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/legendary/观音菩萨.jpg"
   },
   {
-   "id": "rare/二郎神",
+   "id": "西游记/rare/二郎神",
    "name": "二郎神",
    "rarity": "rare",
-   "img": "cards/rare/二郎神.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/二郎神.jpg"
   },
   {
-   "id": "rare/唐僧",
+   "id": "西游记/rare/唐僧",
    "name": "唐僧",
    "rarity": "rare",
-   "img": "cards/rare/唐僧.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/唐僧.jpg"
   },
   {
-   "id": "rare/沙僧",
+   "id": "西游记/rare/沙僧",
    "name": "沙僧",
    "rarity": "rare",
-   "img": "cards/rare/沙僧.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/沙僧.jpg"
   },
   {
-   "id": "rare/牛魔王",
+   "id": "西游记/rare/牛魔王",
    "name": "牛魔王",
    "rarity": "rare",
-   "img": "cards/rare/牛魔王.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/牛魔王.jpg"
   },
   {
-   "id": "rare/猪八戒",
+   "id": "西游记/rare/猪八戒",
    "name": "猪八戒",
    "rarity": "rare",
-   "img": "cards/rare/猪八戒.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/猪八戒.jpg"
   },
   {
-   "id": "rare/白骨精",
+   "id": "西游记/rare/白骨精",
    "name": "白骨精",
    "rarity": "rare",
-   "img": "cards/rare/白骨精.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/白骨精.jpg"
   },
   {
-   "id": "rare/白龙马",
+   "id": "西游记/rare/白龙马",
    "name": "白龙马",
    "rarity": "rare",
-   "img": "cards/rare/白龙马.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/白龙马.jpg"
   },
   {
-   "id": "rare/红孩儿",
+   "id": "西游记/rare/红孩儿",
    "name": "红孩儿",
    "rarity": "rare",
-   "img": "cards/rare/红孩儿.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/rare/红孩儿.jpg"
   },
   {
-   "id": "common/东海龙王",
+   "id": "西游记/common/东海龙王",
    "name": "东海龙王",
    "rarity": "common",
-   "img": "cards/common/东海龙王.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/东海龙王.jpg"
   },
   {
-   "id": "common/六耳猕猴",
+   "id": "西游记/common/六耳猕猴",
    "name": "六耳猕猴",
    "rarity": "common",
-   "img": "cards/common/六耳猕猴.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/六耳猕猴.jpg"
   },
   {
-   "id": "common/哪吒",
+   "id": "西游记/common/哪吒",
    "name": "哪吒",
    "rarity": "common",
-   "img": "cards/common/哪吒.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/哪吒.jpg"
   },
   {
-   "id": "common/土地公",
+   "id": "西游记/common/土地公",
    "name": "土地公",
    "rarity": "common",
-   "img": "cards/common/土地公.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/土地公.jpg"
   },
   {
-   "id": "common/地藏王菩萨",
+   "id": "西游记/common/地藏王菩萨",
    "name": "地藏王菩萨",
    "rarity": "common",
-   "img": "cards/common/地藏王菩萨.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/地藏王菩萨.jpg"
   },
   {
-   "id": "common/太上老君",
+   "id": "西游记/common/太上老君",
    "name": "太上老君",
    "rarity": "common",
-   "img": "cards/common/太上老君.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/太上老君.jpg"
   },
   {
-   "id": "common/太白金星",
+   "id": "西游记/common/太白金星",
    "name": "太白金星",
    "rarity": "common",
-   "img": "cards/common/太白金星.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/太白金星.jpg"
   },
   {
-   "id": "common/嫦娥",
+   "id": "西游记/common/嫦娥",
    "name": "嫦娥",
    "rarity": "common",
-   "img": "cards/common/嫦娥.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/嫦娥.jpg"
   },
   {
-   "id": "common/弥勒佛",
+   "id": "西游记/common/弥勒佛",
    "name": "弥勒佛",
    "rarity": "common",
-   "img": "cards/common/弥勒佛.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/弥勒佛.jpg"
   },
   {
-   "id": "common/托塔李天王",
+   "id": "西游记/common/托塔李天王",
    "name": "托塔李天王",
    "rarity": "common",
-   "img": "cards/common/托塔李天王.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/托塔李天王.jpg"
   },
   {
-   "id": "common/文殊菩萨",
+   "id": "西游记/common/文殊菩萨",
    "name": "文殊菩萨",
    "rarity": "common",
-   "img": "cards/common/文殊菩萨.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/文殊菩萨.jpg"
   },
   {
-   "id": "common/普贤菩萨",
+   "id": "西游记/common/普贤菩萨",
    "name": "普贤菩萨",
    "rarity": "common",
-   "img": "cards/common/普贤菩萨.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/普贤菩萨.jpg"
   },
   {
-   "id": "common/王母娘娘",
+   "id": "西游记/common/王母娘娘",
    "name": "王母娘娘",
    "rarity": "common",
-   "img": "cards/common/王母娘娘.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/王母娘娘.jpg"
   },
   {
-   "id": "common/白象精",
+   "id": "西游记/common/白象精",
    "name": "白象精",
    "rarity": "common",
-   "img": "cards/common/白象精.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/白象精.jpg"
   },
   {
-   "id": "common/菩提祖师",
+   "id": "西游记/common/菩提祖师",
    "name": "菩提祖师",
    "rarity": "common",
-   "img": "cards/common/菩提祖师.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/菩提祖师.jpg"
   },
   {
-   "id": "common/虎力大仙",
+   "id": "西游记/common/虎力大仙",
    "name": "虎力大仙",
    "rarity": "common",
-   "img": "cards/common/虎力大仙.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/虎力大仙.jpg"
   },
   {
-   "id": "common/蜘蛛精",
+   "id": "西游记/common/蜘蛛精",
    "name": "蜘蛛精",
    "rarity": "common",
-   "img": "cards/common/蜘蛛精.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/蜘蛛精.jpg"
   },
   {
-   "id": "common/蝎子精",
+   "id": "西游记/common/蝎子精",
    "name": "蝎子精",
    "rarity": "common",
-   "img": "cards/common/蝎子精.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/蝎子精.jpg"
   },
   {
-   "id": "common/金翅大鹏雕",
+   "id": "西游记/common/金翅大鹏雕",
    "name": "金翅大鹏雕",
    "rarity": "common",
-   "img": "cards/common/金翅大鹏雕.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/金翅大鹏雕.jpg"
   },
   {
-   "id": "common/金角大王",
+   "id": "西游记/common/金角大王",
    "name": "金角大王",
    "rarity": "common",
-   "img": "cards/common/金角大王.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/金角大王.jpg"
   },
   {
-   "id": "common/铁扇公主",
+   "id": "西游记/common/铁扇公主",
    "name": "铁扇公主",
    "rarity": "common",
-   "img": "cards/common/铁扇公主.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/铁扇公主.jpg"
   },
   {
-   "id": "common/银角大王",
+   "id": "西游记/common/银角大王",
    "name": "银角大王",
    "rarity": "common",
-   "img": "cards/common/银角大王.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/银角大王.jpg"
   },
   {
-   "id": "common/镇元大仙",
+   "id": "西游记/common/镇元大仙",
    "name": "镇元大仙",
    "rarity": "common",
-   "img": "cards/common/镇元大仙.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/镇元大仙.jpg"
   },
   {
-   "id": "common/青狮精",
+   "id": "西游记/common/青狮精",
    "name": "青狮精",
    "rarity": "common",
-   "img": "cards/common/青狮精.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/青狮精.jpg"
   },
   {
-   "id": "common/黄眉怪",
+   "id": "西游记/common/黄眉怪",
    "name": "黄眉怪",
    "rarity": "common",
-   "img": "cards/common/黄眉怪.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/黄眉怪.jpg"
   },
   {
-   "id": "common/黄风怪",
+   "id": "西游记/common/黄风怪",
    "name": "黄风怪",
    "rarity": "common",
-   "img": "cards/common/黄风怪.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/黄风怪.jpg"
   },
   {
-   "id": "common/黑熊精",
+   "id": "西游记/common/黑熊精",
    "name": "黑熊精",
    "rarity": "common",
-   "img": "cards/common/黑熊精.jpg"
+   "series": "西游记",
+   "img": "cards/西游记/common/黑熊精.jpg"
+  },
+  {
+   "id": "昆虫/legendary/乌桕大蚕蛾",
+   "name": "乌桕大蚕蛾",
+   "rarity": "legendary",
+   "series": "昆虫",
+   "img": "cards/昆虫/legendary/乌桕大蚕蛾.jpg",
+   "fact": "翅膀张开有盘子那么大；长大后没有嘴，一辈子不吃东西。"
+  },
+  {
+   "id": "昆虫/legendary/兰花螳螂",
+   "name": "兰花螳螂",
+   "rarity": "legendary",
+   "series": "昆虫",
+   "img": "cards/昆虫/legendary/兰花螳螂.jpg",
+   "fact": "长得像一朵粉红色的花，静静躲在花丛里，等小虫飞过来。"
+  },
+  {
+   "id": "昆虫/legendary/金斑喙凤蝶",
+   "name": "金斑喙凤蝶",
+   "rarity": "legendary",
+   "series": "昆虫",
+   "img": "cards/昆虫/legendary/金斑喙凤蝶.jpg",
+   "fact": "国家一级保护动物，世界上最珍贵的蝴蝶之一。"
+  },
+  {
+   "id": "昆虫/legendary/长戟大兜虫",
+   "name": "长戟大兜虫",
+   "rarity": "legendary",
+   "series": "昆虫",
+   "img": "cards/昆虫/legendary/长戟大兜虫.jpg",
+   "fact": "世界上最长的甲虫之一，雄虫连角能长到 17 厘米。"
+  },
+  {
+   "id": "昆虫/rare/帝王斑蝶",
+   "name": "帝王斑蝶",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/帝王斑蝶.jpg",
+   "fact": "每年从加拿大飞几千公里到墨西哥过冬。"
+  },
+  {
+   "id": "昆虫/rare/彩虹锹甲",
+   "name": "彩虹锹甲",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/彩虹锹甲.jpg",
+   "fact": "身体像彩虹一样闪闪发亮。"
+  },
+  {
+   "id": "昆虫/rare/枯叶蛱蝶",
+   "name": "枯叶蛱蝶",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/枯叶蛱蝶.jpg",
+   "fact": "合起翅膀就像一片枯叶，连叶脉都长得出来。"
+  },
+  {
+   "id": "昆虫/rare/独角仙",
+   "name": "独角仙",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/独角仙.jpg",
+   "fact": "雄虫头上顶着一只大角，力气特别大。"
+  },
+  {
+   "id": "昆虫/rare/竹节虫",
+   "name": "竹节虫",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/竹节虫.jpg",
+   "fact": "长得像一根树枝，一动不动谁也找不到它。"
+  },
+  {
+   "id": "昆虫/rare/萤火虫",
+   "name": "萤火虫",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/萤火虫.jpg",
+   "fact": "肚子末端会发光，用光和同伴说话。"
+  },
+  {
+   "id": "昆虫/rare/蓝闪蝶",
+   "name": "蓝闪蝶",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/蓝闪蝶.jpg",
+   "fact": "翅膀里没有蓝色素，那抹蓝是光变出来的魔法。"
+  },
+  {
+   "id": "昆虫/rare/鬼脸天蛾",
+   "name": "鬼脸天蛾",
+   "rarity": "rare",
+   "series": "昆虫",
+   "img": "cards/昆虫/rare/鬼脸天蛾.jpg",
+   "fact": "背上有张「鬼脸」，还会钻进蜂巢里偷蜂蜜。"
+  },
+  {
+   "id": "昆虫/common/七星瓢虫",
+   "name": "七星瓢虫",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/七星瓢虫.jpg",
+   "fact": "一天能吃掉上百只蚜虫，是农民的好帮手。"
+  },
+  {
+   "id": "昆虫/common/中华大刀螳",
+   "name": "中华大刀螳",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/中华大刀螳.jpg",
+   "fact": "前腿像两把大刀，还能扭头看身后。"
+  },
+  {
+   "id": "昆虫/common/天牛",
+   "name": "天牛",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/天牛.jpg",
+   "fact": "触角比身体还要长。"
+  },
+  {
+   "id": "昆虫/common/家蚕",
+   "name": "家蚕",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/家蚕.jpg",
+   "fact": "吐的一根丝有一千多米长，能织成丝绸。"
+  },
+  {
+   "id": "昆虫/common/椿象",
+   "name": "椿象",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/椿象.jpg",
+   "fact": "受到惊吓会放臭气，外号「臭大姐」。"
+  },
+  {
+   "id": "昆虫/common/水黾",
+   "name": "水黾",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/水黾.jpg",
+   "fact": "能在水面上走路，不会沉下去。"
+  },
+  {
+   "id": "昆虫/common/苍蝇",
+   "name": "苍蝇",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/苍蝇.jpg",
+   "fact": "用脚尝味道。"
+  },
+  {
+   "id": "昆虫/common/菜粉蝶",
+   "name": "菜粉蝶",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/菜粉蝶.jpg",
+   "fact": "它的宝宝叫菜青虫，最爱吃白菜叶。"
+  },
+  {
+   "id": "昆虫/common/蚂蚁",
+   "name": "蚂蚁",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蚂蚁.jpg",
+   "fact": "能举起比自己重几十倍的东西。"
+  },
+  {
+   "id": "昆虫/common/蚊子",
+   "name": "蚊子",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蚊子.jpg",
+   "fact": "只有雌蚊子才吸血。"
+  },
+  {
+   "id": "昆虫/common/蜉蝣",
+   "name": "蜉蝣",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蜉蝣.jpg",
+   "fact": "长大后只能活几小时到一天，古人才说「朝生暮死」。"
+  },
+  {
+   "id": "昆虫/common/蜜蜂",
+   "name": "蜜蜂",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蜜蜂.jpg",
+   "fact": "跳「8 字舞」告诉同伴花在哪里。"
+  },
+  {
+   "id": "昆虫/common/蜣螂",
+   "name": "蜣螂",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蜣螂.jpg",
+   "fact": "把粪便滚成球，夜里看着银河认路。"
+  },
+  {
+   "id": "昆虫/common/蜻蜓",
+   "name": "蜻蜓",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蜻蜓.jpg",
+   "fact": "一只复眼由上万只小眼睛组成。"
+  },
+  {
+   "id": "昆虫/common/蝈蝈",
+   "name": "蝈蝈",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蝈蝈.jpg",
+   "fact": "古人把它养在小笼子里听它唱歌。"
+  },
+  {
+   "id": "昆虫/common/蝉",
+   "name": "蝉",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蝉.jpg",
+   "fact": "幼虫在地下住好几年，有的长达 17 年。"
+  },
+  {
+   "id": "昆虫/common/蝗虫",
+   "name": "蝗虫",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蝗虫.jpg",
+   "fact": "后腿特别有力，一跳是身长的十几倍。"
+  },
+  {
+   "id": "昆虫/common/蟋蟀",
+   "name": "蟋蟀",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/蟋蟀.jpg",
+   "fact": "用翅膀摩擦唱歌，耳朵长在前腿上。"
+  },
+  {
+   "id": "昆虫/common/豆娘",
+   "name": "豆娘",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/豆娘.jpg",
+   "fact": "长得像蜻蜓，停下时翅膀合在背上。"
+  },
+  {
+   "id": "昆虫/common/金龟子",
+   "name": "金龟子",
+   "rarity": "common",
+   "series": "昆虫",
+   "img": "cards/昆虫/common/金龟子.jpg",
+   "fact": "它的宝宝叫蛴螬，在土里啃植物的根。"
   }
  ]
 }

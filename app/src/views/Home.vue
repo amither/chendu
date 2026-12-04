@@ -33,7 +33,7 @@ const cards = computed(() =>
   <main class="page">
     <div class="topbar">
       <h1>⭐ {{ store.stars() }}</h1>
-      <button class="deck" @click="router.push('/cards')" :title="`西游记图鉴 ${cardProgress.have}/${cardProgress.total}`">🎴 {{ cardProgress.have }}/{{ cardProgress.total }}</button>
+      <button class="deck" @click="router.push('/cards')" :title="`卡片图鉴 ${cardProgress.have}/${cardProgress.total}`">🎴 {{ cardProgress.have }}/{{ cardProgress.total }}</button>
       <button class="gear" @click="router.push('/settings')">⚙️</button>
     </div>
 

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { getDB } from '../lib/db.js'
 import { newProgress, recordRead, dayItems } from '../lib/progress.js'
-import { drawFrom, isCardDay, loadDeck, recordDraw } from '../lib/cards.js'
+import { drawFrom, isCardDay, loadDeck, migrateCollected, recordDraw } from '../lib/cards.js'
 import { dateKey, markCheckin, streak, starCount } from '../lib/streak.js'
 
 // Reactive proxies can't be structured-cloned into IndexedDB.
@@ -50,6 +50,14 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
     settings.value = withDefaults((await db.get('settings', 'app')) ?? {})
     cards.value = Object.fromEntries((await db.getAll('cards')).map((c) => [c.id, { count: c.count, first: c.first }]))
     deck.value = await loadDeck()
+
+    // Card ids from a pack built before series existed get their series now.
+    const { collection, renamed } = migrateCollected(cards.value, deck.value)
+    cards.value = collection
+    for (const { from, to } of renamed) {
+      await db.put('cards', { id: to, ...collection[to] }, to)
+      await db.delete('cards', from)
+    }
 
     pieceCache.clear()
     for (const subject of SUBJECTS) {
