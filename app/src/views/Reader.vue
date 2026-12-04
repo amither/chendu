@@ -8,6 +8,7 @@ import { saveRecording } from '../lib/recordings.js'
 import { dateKey } from '../lib/streak.js'
 import PinyinLine from '../components/PinyinLine.vue'
 import CardFace from '../components/CardFace.vue'
+import CardViewer from '../components/CardViewer.vue'
 import { readLocked } from '../lib/piece.js'
 import { scoreRecording } from '../lib/scorer.js'
 import { messageFor, ttsMessage } from '../lib/deepseek.js'
@@ -31,6 +32,7 @@ const lastRecording = ref(null) // Blob
 const micError = ref('')
 const micDenied = ref(false)
 const celebrate = ref(false)
+const zoomed = ref(false) // the drawn card enlarged
 const revealed = ref(null) // the card drawn on this read, shown after the star
 const busy = ref(false)
 // 读完一遍 needs a recording made this round (one in progress counts).
@@ -83,6 +85,7 @@ watch(
     recordedThisRound.value = false
     celebrate.value = false
     revealed.value = null
+    zoomed.value = false
     micError.value = ''
     ttsError.value = ''
     const it = item.value
@@ -218,11 +221,12 @@ onUnmounted(() => {
       {{ subject === 'cn' ? '语文' : '英语' }}今天读完啦，得到一颗星！
     </p>
     <div v-if="revealed" class="reveal">
-      <CardFace :card="revealed" big />
+      <CardFace :card="revealed" big class="clickable" @click="zoomed = true" />
       <p class="what">{{ revealed.isNew ? '还抽到一张新卡片！' : `还抽到一张，已经有 ${revealed.count} 张啦` }}</p>
       <button class="primary" @click="router.push('/cards')">看图鉴</button>
       <button @click="router.push('/')">回首页</button>
     </div>
+    <CardViewer :card="zoomed ? revealed : null" :info="revealed && store.cards[revealed.id]" @close="zoomed = false" />
   </main>
 
   <main v-else-if="piece && item" class="page reader">
