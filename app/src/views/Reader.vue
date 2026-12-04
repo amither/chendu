@@ -174,10 +174,9 @@ async function markRead() {
     if (recording.value) await toggleRecord()
     const { dayComplete, card } = await store.read(subject, index)
     recordedThisRound.value = false // the next round needs its own recording
-    if (card) revealed.value = card
-    if (dayComplete || card) {
-      if (dayComplete) celebrate.value = true // the star effect, with the card on top
-      else revealed.value = card
+    if (dayComplete) {
+      revealed.value = card // the day's card, shown under the star effect
+      celebrate.value = true
       return
     }
     const done = store.progress[subject].done
@@ -217,22 +216,14 @@ onUnmounted(() => {
     </div>
     <p>
       {{ subject === 'cn' ? '语文' : '英语' }}今天读完啦，得到一颗星！
-      <template v-if="!revealed && store.cardProgress().have < store.cardProgress().total">看看有没有抽到新朋友…</template>
     </p>
-    <button v-if="!revealed" class="primary" @click="router.push('/')">回首页</button>
-    <div v-else class="reveal">
+    <div v-if="revealed" class="reveal">
       <CardFace :card="revealed" big />
-      <p class="what">{{ revealed.isNew ? '抽到一张新卡片！' : `又抽到一张，已经有 ${revealed.count} 张啦` }}</p>
+      <p class="what">{{ revealed.isNew ? '还抽到一张新卡片！' : `还抽到一张，已经有 ${revealed.count} 张啦` }}</p>
       <button class="primary" @click="router.push('/cards')">看图鉴</button>
       <button @click="router.push('/')">回首页</button>
     </div>
   </main>
-
-  <div v-if="!celebrate && revealed" class="card-pop">
-    <CardFace :card="revealed" />
-    <p class="what">{{ revealed.isNew ? '抽到一张新卡片！' : `又抽到一张（${revealed.count}）` }}</p>
-    <button class="primary" @click="revealed = null; store.takeCard()">收下</button>
-  </div>
 
   <main v-else-if="piece && item" class="page reader">
     <div class="topbar">
@@ -303,7 +294,6 @@ onUnmounted(() => {
   .actions { flex: none; flex-direction: row !important; flex-wrap: wrap; align-self: stretch; }
   .actions button { flex: 1 1 40%; }
   .score-card { flex: 1 1 100%; }
-  .card-pop { width: auto; left: 50%; }
 }
 .text { min-height: 0; overflow-y: auto; }
 .meta { font-size: 24px; margin-top: 0; }
@@ -332,15 +322,6 @@ onUnmounted(() => {
 .celebrate .reveal { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .celebrate .reveal :deep(.card-face) { animation: pop-in 0.5s ease-out; }
 .what { font-size: 24px; margin: 0; }
-.card-pop {
-  position: fixed; left: calc(50% - 130px); top: 28%;
-  width: 260px; padding: 18px; border-radius: 22px;
-  background: rgba(255, 255, 255, .97); box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
-  display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 30;
-  animation: pop-in 0.45s ease-out;
-}
-.card-pop :deep(.card-face) { width: 180px; }
-.card-pop button { width: 100%; }
 @keyframes ring-out { from { opacity: .9; transform: scale(.3); } to { opacity: 0; transform: scale(1.25); } }
 @keyframes spark-fly {
   0% { opacity: 1; transform: rotate(calc(var(--i) * 36deg)) translateY(-40px) scale(.6); }

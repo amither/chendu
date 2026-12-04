@@ -36,9 +36,9 @@ test('load creates default progress on the first plan of each subject', async ()
 test('read completes the day, checks in, and persists', async () => {
   const s = useAppStore()
   await s.load()
-  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99) // no card drop
-  expect(await s.read('cn', 0)).toEqual({ dayComplete: false, finished: false, card: null })
-  expect(await s.read('cn', 1)).toEqual({ dayComplete: true, finished: false, card: null })
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99) // legendary
+  expect(await s.read('cn', 0)).toMatchObject({ dayComplete: false, finished: false, card: null })
+  expect(await s.read('cn', 1)).toMatchObject({ dayComplete: true, finished: false, card: expect.any(Object) })
   spy.mockRestore()
   const today = dateKey()
   expect(s.checkins[today]).toEqual({ date: today, cn: true, en: false })
@@ -154,12 +154,13 @@ test('scoring mode defaults to fast and survives a backup round trip', async () 
   expect(s.settings.scoring).toMatchObject({ mode: 'fast', key: 'sk-secret' })
 })
 
-test('reading draws a card, records it, and reports it for the reveal', async () => {
+test('finishing the day draws a card, records it, and reports it for the reveal', async () => {
   const s = useAppStore()
   await s.load()
   const spy = vi.spyOn(Math, 'random')
-  spy.mockReturnValue(0) // always drop the first common card
-  const r1 = await s.read('cn', 0)
+  spy.mockReturnValue(0) // common, first of that rarity
+  expect((await s.read('cn', 0)).card).toBeNull() // mid-day: nothing
+  const r1 = await s.read('cn', 1)
   expect(r1.card).toMatchObject({ id: 'nezha', name: '哪吒', isNew: true })
   expect(s.cards.nezha).toEqual({ count: 1, first: dateKey() })
   expect(s.pendingCard).toMatchObject({ id: 'nezha' })
@@ -173,11 +174,11 @@ test('reading draws a card, records it, and reports it for the reveal', async ()
   spy.mockRestore()
 })
 
-test('no drop leaves the reveal empty, and duplicates are counted', async () => {
+test('a mid-day read leaves the reveal empty, and duplicates are counted', async () => {
   const s = useAppStore()
   await s.load()
-  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99) // never drops
-  expect((await s.read('cn', 0)).card).toBeNull()
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99)
+  expect((await s.read('cn', 0)).card).toBeNull() // mid-day reads never draw
   expect(s.pendingCard).toBeNull()
   await s.recordCard({ id: 'wukong', rarity: 'legendary' })
   const dup = await s.recordCard({ id: 'wukong', rarity: 'legendary' })
@@ -201,8 +202,10 @@ test('card drawing follows the setting and can be turned off', async () => {
   await s.load()
   const spy = vi.spyOn(Math, 'random').mockReturnValue(0)
   await s.setSetting('cards', { enabled: false })
-  expect((await s.read('cn', 0)).card).toBeNull()
+  await s.read('cn', 0)
+  expect((await s.read('cn', 1)).card).toBeNull() // day 1 finished, drawing is off
   await s.setSetting('cards', { enabled: true })
-  expect((await s.read('cn', 0)).card).not.toBeNull()
+  expect((await s.read('cn', 0)).card).toBeTruthy() // day 2 finished (it has a single item)
+  expect(Object.keys(s.cards)).toHaveLength(1)
   spy.mockRestore()
 })

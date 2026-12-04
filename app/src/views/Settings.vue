@@ -288,7 +288,7 @@ onMounted(() => {
 
     <section class="card">
       <h2>读书卡片</h2>
-      <p class="muted">每读完一遍有机会随机抽到一张西游记人物卡，攒在首页右上角的图鉴里。</p>
+      <p class="muted">每天读完一科，随机抽到一张西游记人物卡（普通 50%、稀有 30%、传说 20%），攒在首页右上角的图鉴里。</p>
       <div class="row">
         <label class="check">
           <input type="checkbox" :checked="store.settings.cards.enabled"

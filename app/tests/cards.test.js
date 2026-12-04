@@ -22,20 +22,13 @@ test('the characters the user picked are in the deck', () => {
 // rand() feeds the rolls in order: first whether anything drops, then rarity.
 const seq = (...values) => (i => () => values[Math.min(i++, values.length - 1)])(0)
 
-test('the odds: mostly nothing, then common, rare, legendary', () => {
-  expect(drawFrom(seq(0.2))).toBeNull() // 0.2 is not under the 0.2 chance
-  expect(drawFrom(seq(0.99))).toBeNull()
-  expect(drawFrom(seq(0.199, 0.0)).rarity).toBe('common')
-  expect(drawFrom(seq(0.199, 0.849)).rarity).toBe('common')
-  expect(drawFrom(seq(0.199, 0.85)).rarity).toBe('rare')
-  expect(drawFrom(seq(0.199, 0.979)).rarity).toBe('rare')
-  expect(drawFrom(seq(0.199, 0.98)).rarity).toBe('legendary')
-  expect(drawFrom(seq(0.199, 0.9999)).rarity).toBe('legendary')
-})
-
-test('finishing a day draws more often', () => {
-  expect(drawFrom(seq(0.3), { chance: 'read' })).toBeNull() // 0.3 is over 0.2
-  expect(drawFrom(seq(0.3, 0), { chance: 'day' })?.id).toBeTruthy() // under 0.6
+test('odds: common 50%, rare 30%, legendary 20%', () => {
+  expect(drawFrom(seq(0.0)).rarity).toBe('common')
+  expect(drawFrom(seq(0.499)).rarity).toBe('common')
+  expect(drawFrom(seq(0.5)).rarity).toBe('rare')
+  expect(drawFrom(seq(0.799)).rarity).toBe('rare')
+  expect(drawFrom(seq(0.8)).rarity).toBe('legendary')
+  expect(drawFrom(seq(0.9999)).rarity).toBe('legendary')
 })
 
 test('pickCard draws within the rarity from the deck', () => {
