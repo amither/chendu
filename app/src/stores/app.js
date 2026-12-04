@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { getDB } from '../lib/db.js'
 import { newProgress, recordRead, dayItems } from '../lib/progress.js'
+import { DECK, drawFrom, recordDraw } from '../lib/cards.js'
 import { dateKey, markCheckin, streak, starCount } from '../lib/streak.js'
 
 // Reactive proxies can't be structured-cloned into IndexedDB.
@@ -22,8 +23,12 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
     ...s,
     tts: { cn: { ...DEFAULT_TTS.cn, ...s.tts?.cn }, en: { ...DEFAULT_TTS.en, ...s.tts?.en } },
     scoring: { ...DEFAULT_SCORING, ...s.scoring },
+    cards: { enabled: true, ...s.cards },
   })
   const settings = ref(withDefaults())
+  // 西游记人物卡 collection: { [id]: { count, first } }
+  const cards = ref({})
+  const pendingCard = ref(null) // drawn this read, waiting to be shown
   const loaded = ref(false)
   const pieceCache = new Map()
   const today = ref(dateKey())
@@ -41,6 +46,7 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
     progress.value = Object.fromEntries((await db.getAll('progress')).map((p) => [p.subject, p]))
     checkins.value = Object.fromEntries((await db.getAll('checkins')).map((c) => [c.date, c]))
     settings.value = withDefaults((await db.get('settings', 'app')) ?? {})
+    cards.value = Object.fromEntries((await db.getAll('cards')).map((c) => [c.id, { count: c.count, first: c.first }]))
     pieceCache.clear()
     for (const subject of SUBJECTS) {
       const p = progress.value[subject]
@@ -99,8 +105,28 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
       checkins.value[day] = entry
       await (await getDB()).put('checkins', plain(entry))
     }
-    return { dayComplete, finished: next.finished }
+    const card = await maybeDraw(dayComplete)
+    return { dayComplete, finished: next.finished, card }
   }
+
+  // Each counted read may drop a card; finishing the day's owns the higher chance.
+  async function maybeDraw(dayComplete) {
+    if (!settings.value.cards.enabled) return null
+    const card = drawFrom(Math.random, { chance: dayComplete ? 'day' : 'read' })
+    return card ? recordCard(card) : null
+  }
+
+  // Adds a card to the collection (counting duplicates) and queues it for the reveal.
+  async function recordCard(card) {
+    const next = recordDraw(cards.value, card.id, today.value)
+    cards.value = next
+    await (await getDB()).put('cards', { id: card.id, ...next[card.id] }, card.id)
+    pendingCard.value = { ...card, isNew: next[card.id].count === 1, count: next[card.id].count }
+    return pendingCard.value
+  }
+
+  const takeCard = () => { pendingCard.value = null }
+  const cardProgress = () => ({ have: Object.keys(cards.value).length, total: DECK.length })
 
   const streakOf = (subject) => streak(checkins.value, subject, today.value)
   const stars = () => starCount(checkins.value)
@@ -167,8 +193,8 @@ const DEFAULT_SCORING = { key: '', auto: true, mode: 'fast' }
   }
 
   return {
-    plans, progress, checkins, settings, loaded,
+    plans, progress, checkins, settings, cards, pendingCard, loaded,
     load, plansFor, setPlan, todayItems, getPiece, read, streakOf, stars, todayEntry,
-    setSetting, cloudTts, exportBackup, importBackup,
+    setSetting, cloudTts, exportBackup, importBackup, recordCard, takeCard, cardProgress,
   }
 })

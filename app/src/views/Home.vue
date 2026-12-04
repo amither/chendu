@@ -7,6 +7,7 @@ import { dayStatus } from '../lib/progress.js'
 const store = useAppStore()
 const router = useRouter()
 const NAMES = { cn: '语文', en: '英语' }
+const cardProgress = computed(() => store.cardProgress())
 
 const cards = computed(() =>
   ['cn', 'en']
@@ -32,6 +33,7 @@ const cards = computed(() =>
   <main class="page">
     <div class="topbar">
       <h1>⭐ {{ store.stars() }}</h1>
+      <button class="deck" @click="router.push('/cards')" :title="`西游记图鉴 ${cardProgress.have}/${cardProgress.total}`">🎴 {{ cardProgress.have }}/{{ cardProgress.total }}</button>
       <button class="gear" @click="router.push('/settings')">⚙️</button>
     </div>
 
@@ -76,5 +78,6 @@ const cards = computed(() =>
 .done { color: var(--ok); }
 .empty { text-align: center; font-size: 28px; }
 .gear { background: transparent; box-shadow: none; font-size: 32px; }
+.deck { min-height: 52px; font-size: 20px; padding: 8px 16px; background: var(--card); }
 .plan-link { align-self: flex-start; min-height: 52px; font-size: 20px; padding: 8px 18px; background: var(--bg); }
 </style>

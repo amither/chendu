@@ -287,6 +287,19 @@ onMounted(() => {
     </section>
 
     <section class="card">
+      <h2>读书卡片</h2>
+      <p class="muted">每读完一遍有机会随机抽到一张西游记人物卡，攒在首页右上角的图鉴里。</p>
+      <div class="row">
+        <label class="check">
+          <input type="checkbox" :checked="store.settings.cards.enabled"
+                 @change="store.setSetting('cards', { ...store.settings.cards, enabled: $event.target.checked })" />
+          开启抽卡
+        </label>
+        <button @click="router.push('/cards')">🎴 查看图鉴</button>
+      </div>
+    </section>
+
+    <section class="card">
       <h2>录音打分</h2>
       <p class="muted">孩子每录一遍，用 DeepSeek 识别录音并打分（只作鼓励，不影响进度）。录音会上传到 DeepSeek；密钥只保存在这台 iPad 上，不会出现在备份里。</p>
       <div class="row">

@@ -1,4 +1,4 @@
-import { test, expect, beforeEach } from 'vitest'
+import { test, expect, beforeEach, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { setActivePinia, createPinia } from 'pinia'
@@ -36,8 +36,10 @@ test('load creates default progress on the first plan of each subject', async ()
 test('read completes the day, checks in, and persists', async () => {
   const s = useAppStore()
   await s.load()
-  expect(await s.read('cn', 0)).toEqual({ dayComplete: false, finished: false })
-  expect(await s.read('cn', 1)).toEqual({ dayComplete: true, finished: false })
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99) // no card drop
+  expect(await s.read('cn', 0)).toEqual({ dayComplete: false, finished: false, card: null })
+  expect(await s.read('cn', 1)).toEqual({ dayComplete: true, finished: false, card: null })
+  spy.mockRestore()
   const today = dateKey()
   expect(s.checkins[today]).toEqual({ date: today, cn: true, en: false })
   expect(s.stars()).toBe(1)
@@ -150,4 +152,57 @@ test('scoring mode defaults to fast and survives a backup round trip', async () 
   expect(backup.settings.scoring).toMatchObject({ mode: 'precise', key: '' })
   await s.importBackup({ ...backup, settings: { ...backup.settings, scoring: { auto: true } } }) // an older backup
   expect(s.settings.scoring).toMatchObject({ mode: 'fast', key: 'sk-secret' })
+})
+
+test('reading draws a card, records it, and reports it for the reveal', async () => {
+  const s = useAppStore()
+  await s.load()
+  const spy = vi.spyOn(Math, 'random')
+  spy.mockReturnValue(0) // always drop the first common card
+  const r1 = await s.read('cn', 0)
+  expect(r1.card).toMatchObject({ id: 'nezha', name: '哪吒', isNew: true })
+  expect(s.cards.nezha).toEqual({ count: 1, first: dateKey() })
+  expect(s.pendingCard).toMatchObject({ id: 'nezha' })
+  s.takeCard()
+  expect(s.pendingCard).toBeNull()
+  // reload from the database: the collection is kept
+  setActivePinia(createPinia())
+  const again = useAppStore()
+  await again.load()
+  expect(again.cards.nezha.count).toBe(1)
+  spy.mockRestore()
+})
+
+test('no drop leaves the reveal empty, and duplicates are counted', async () => {
+  const s = useAppStore()
+  await s.load()
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.99) // never drops
+  expect((await s.read('cn', 0)).card).toBeNull()
+  expect(s.pendingCard).toBeNull()
+  await s.recordCard({ id: 'wukong', rarity: 'legendary' })
+  const dup = await s.recordCard({ id: 'wukong', rarity: 'legendary' })
+  expect(s.cards.wukong.count).toBe(2)
+  expect(dup).toMatchObject({ id: 'wukong', isNew: false, count: 2 })
+  spy.mockRestore()
+})
+
+test('collection progress counts distinct cards', async () => {
+  const s = useAppStore()
+  await s.load()
+  expect(s.cardProgress()).toEqual({ have: 0, total: 24 })
+  await s.recordCard({ id: 'nezha', rarity: 'common' })
+  await s.recordCard({ id: 'nezha', rarity: 'common' })
+  await s.recordCard({ id: 'wukong', rarity: 'legendary' })
+  expect(s.cardProgress()).toEqual({ have: 2, total: 24 })
+})
+
+test('card drawing follows the setting and can be turned off', async () => {
+  const s = useAppStore()
+  await s.load()
+  const spy = vi.spyOn(Math, 'random').mockReturnValue(0)
+  await s.setSetting('cards', { enabled: false })
+  expect((await s.read('cn', 0)).card).toBeNull()
+  await s.setSetting('cards', { enabled: true })
+  expect((await s.read('cn', 0)).card).not.toBeNull()
+  spy.mockRestore()
 })
