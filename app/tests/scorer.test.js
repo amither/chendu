@@ -56,7 +56,6 @@ test('nothing to score is rejected', async () => {
 
 test('retries once on unusable model output, then gives up', async () => {
   const rec = await seed()
-  const rec = await seed()
   let calls = 0
   const flaky = async () => (++calls === 1 ? 'oops' : '{"wrong":[],"missed":[],"extra":0}')
   expect((await scoreRecording(rec, piece, 'sk', deps({ chat: flaky }))).score).toBeGreaterThan(0)
