@@ -56,18 +56,21 @@ function clearScore() {
 }
 
 // Runs in the background: the child can keep reading while it scores.
+let lastScored = null // the recording to score again on 重新打分
 async function maybeScore(rec, p) {
   const { key, auto } = store.settings.scoring
   if (!key || !auto) return
+  lastScored = { rec, p }
   const my = ++scoreToken
   scoring.value = { status: 'scoring' }
   try {
     const score = await scoreRecording(rec, p, key, { mode: store.settings.scoring.mode })
     if (my === scoreToken) scoring.value = { status: 'done', score }
   } catch (e) {
-    if (my === scoreToken) scoring.value = { status: 'error', message: messageFor(e) }
+    if (my === scoreToken) scoring.value = { status: 'error', message: messageFor(e), retryable: e?.kind !== 'short' && e?.kind !== 'decode' }
   }
 }
+const retryScore = () => lastScored && maybeScore(lastScored.rec, lastScored.p)
 let playToken = 0
 
 const items = computed(() => store.todayItems(props.subject))
@@ -273,7 +276,10 @@ onUnmounted(() => {
         <p v-if="locked" class="hint">先点「录一遍」，录了音才能点「读完一遍」</p>
         <div v-if="scoring" class="score-card" :class="scoring.status">
           <template v-if="scoring.status === 'scoring'">打分中…</template>
-          <template v-else-if="scoring.status === 'error'">{{ scoring.message }}</template>
+          <template v-else-if="scoring.status === 'error'">
+            {{ scoring.message }}
+            <button v-if="scoring.retryable" class="retry" @click="retryScore">重新打分</button>
+          </template>
           <template v-else>
             <div class="stars">{{ scoring.score.stars ? '⭐'.repeat(scoring.score.stars) : '再试一次也很棒' }}</div>
             <div class="num">{{ scoring.score.score }} 分</div>
@@ -315,6 +321,7 @@ onUnmounted(() => {
 .score-card.scoring { color: var(--muted); }
 .score-card .stars { font-size: 34px; }
 .score-card .num { font-size: 30px; font-weight: 700; color: var(--accent); }
+.score-card .retry { display: block; margin: 8px auto 0; }
 .score-card .comment { font-size: 20px; margin-top: 6px; }
 .en span.wrong { color: #d93025; text-decoration: underline wavy #d93025; }
 .en span.missed { color: #c4bcb2; }

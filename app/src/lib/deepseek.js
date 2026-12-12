@@ -3,7 +3,7 @@ import { fixWavHeader } from './wav.js'
 const BASE = 'https://api.deepseek.com'
 
 // kind: auth | balance | server | network | timeout | bad (unusable model
-// output) | short (nothing to score)
+// output) | short (nothing to score) | decode (recording unreadable)
 export class ScoringError extends Error {
   constructor(kind, message) {
     super(message)
@@ -73,6 +73,10 @@ export function messageFor(err) {
     case 'auth': return '打分密钥不对，请家长在设置里检查'
     case 'balance': return 'DeepSeek 账户余额不足，请家长充值'
     case 'short': return '没听清，再读一遍试试'
+    case 'timeout': return '网络太慢，没打成分，点「重新打分」再试一次'
+    case 'network': return '网络连不上，没打成分，联网后点「重新打分」'
+    case 'server': return 'DeepSeek 暂时出错，没打成分，稍后点「重新打分」'
+    case 'decode': return '这段录音打不开，请重新录一遍'
     default: return '这次没打成分，可以在录音管理里重新打分'
   }
 }

@@ -85,16 +85,33 @@ async function judgePrecise(piece, tokens, text, chat, key) {
   }
 }
 
+// A dropped connection or a busy server usually works the second time.
+const TRANSIENT = new Set(['network', 'timeout', 'server'])
+async function retryOnce(fn) {
+  try {
+    return await fn()
+  } catch (e) {
+    if (!(e instanceof ScoringError) || !TRANSIENT.has(e.kind)) throw e
+    return fn()
+  }
+}
+
 export async function scoreRecording(rec, piece, key, deps = {}) {
   const {
     toWav = blobToWav, asr = transcribe, chat = chatJSON, referenceSeconds: refSecs = referenceSeconds,
     mode = 'fast',
   } = deps
-  const { wav, seconds } = await toWav(rec.blob)
+  let converted
+  try {
+    converted = await toWav(rec.blob)
+  } catch (e) {
+    throw new ScoringError('decode', e.message)
+  }
+  const { wav, seconds } = converted
   if (!(seconds >= 1)) throw new ScoringError('short', '录音太短')
   const tokens = tokensFor(piece)
   if (!tokens.length) throw new ScoringError('bad', '没有可打分的内容')
-  const { text, durationMs } = await asr(key, wav)
+  const { text, durationMs } = await retryOnce(() => asr(key, wav))
   if (!text) throw new ScoringError('short', '没有识别到声音')
 
   const result = mode === 'precise'

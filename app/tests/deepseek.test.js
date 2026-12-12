@@ -59,6 +59,9 @@ test('messageFor gives parent/child friendly text', () => {
   expect(messageFor(new ScoringError('auth', ''))).toContain('密钥')
   expect(messageFor(new ScoringError('balance', ''))).toContain('余额')
   expect(messageFor(new ScoringError('short', ''))).toContain('再读一遍')
+  expect(messageFor(new ScoringError('timeout', ''))).toContain('网络太慢')
+  expect(messageFor(new ScoringError('network', ''))).toContain('联网')
+  expect(messageFor(new ScoringError('decode', ''))).toContain('重新录')
   expect(messageFor(new Error('boom'))).toContain('重新打分')
 })
 

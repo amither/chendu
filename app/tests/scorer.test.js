@@ -56,6 +56,7 @@ test('nothing to score is rejected', async () => {
 
 test('retries once on unusable model output, then gives up', async () => {
   const rec = await seed()
+  const rec = await seed()
   let calls = 0
   const flaky = async () => (++calls === 1 ? 'oops' : '{"wrong":[],"missed":[],"extra":0}')
   expect((await scoreRecording(rec, piece, 'sk', deps({ chat: flaky }))).score).toBeGreaterThan(0)
@@ -175,4 +176,29 @@ test('fast: when the model forgives every doubtful word the comment is the flawl
   const s = await scoreRecording(rec, piece, 'sk', fast({
     asr: async () => ({ text: '鹅鹅鹅哭项向天歌', durationMs: 7000 }), chat }))
   expect(s).toMatchObject({ wrong: [], missed: [], forgiven: [3], comment: '读得真棒，一个字都没读错！' })
+})
+
+test('a dropped connection to the recognizer is retried once, then reported as it is', async () => {
+  const rec = await seed()
+  let calls = 0
+  const flaky = async () => {
+    if (++calls === 1) throw new ScoringError('network', 'Load failed')
+    return { text: '鹅鹅鹅曲项向天歌', durationMs: 4000 }
+  }
+  await scoreRecording(rec, piece, 'sk', fast({ asr: flaky }))
+  expect(calls).toBe(2)
+  const down = async () => { calls++; throw new ScoringError('timeout', '') }
+  calls = 0
+  await expect(scoreRecording(rec, piece, 'sk', fast({ asr: down }))).rejects.toMatchObject({ kind: 'timeout' })
+  expect(calls).toBe(2)
+  calls = 0
+  await expect(scoreRecording(rec, piece, 'sk', fast({ asr: async () => { calls++; throw new ScoringError('auth', '') } })))
+    .rejects.toMatchObject({ kind: 'auth' })
+  expect(calls).toBe(1) // a wrong key is not worth repeating
+})
+
+test('a recording the browser cannot decode says so instead of failing vaguely', async () => {
+  const rec = await seed()
+  const bad = async () => { throw new DOMException('Unable to decode audio data', 'EncodingError') }
+  await expect(scoreRecording(rec, piece, 'sk', fast({ toWav: bad }))).rejects.toMatchObject({ kind: 'decode' })
 })
