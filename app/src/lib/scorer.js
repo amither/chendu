@@ -101,6 +101,7 @@ export async function scoreRecording(rec, piece, key, deps = {}) {
     toWav = blobToWav, asr = transcribe, chat = chatJSON, referenceSeconds: refSecs = referenceSeconds,
     mode = 'fast',
   } = deps
+  if (!(rec.blob?.size > 1000)) throw new ScoringError('short', '录音是空的')
   let converted
   try {
     converted = await toWav(rec.blob)

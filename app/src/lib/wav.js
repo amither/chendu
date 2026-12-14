@@ -46,12 +46,32 @@ export function encodeWav(samples, rate) {
   return buf
 }
 
+// Safari decodes some recordings in one kind of audio context and not another,
+// so each is tried in turn; the first that works wins.
+export async function decodeAny(blob, makers) {
+  let lastError
+  for (const make of makers) {
+    try {
+      const ctx = make()
+      if (!ctx) continue
+      // A fresh copy each time: decodeAudioData detaches the buffer it is given.
+      return await ctx.decodeAudioData((await blob.arrayBuffer()).slice(0))
+    } catch (e) {
+      lastError = e
+    }
+  }
+  throw lastError ?? new Error('no audio context')
+}
+
 // Browser only. Resolves { wav: Blob, seconds }.
 export async function blobToWav(blob, rate = 16000) {
-  // An offline context decodes without touching the audio hardware or session.
-  const Ctx = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext
-  const ctx = new Ctx(1, 1, rate)
-  const audio = await ctx.decodeAudioData(await blob.arrayBuffer())
+  const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext
+  const Live = globalThis.AudioContext || globalThis.webkitAudioContext
+  const audio = await decodeAny(blob, [
+    () => Offline && new Offline(1, 1, rate),
+    () => Offline && new Offline(1, 1, 44100),
+    () => Live && new Live(),
+  ])
   const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i))
   const samples = resample(mixdown(channels), audio.sampleRate, rate)
   return { wav: new Blob([encodeWav(samples, rate)], { type: 'audio/wav' }), seconds: audio.duration }

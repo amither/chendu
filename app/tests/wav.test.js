@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { mixdown, resample, encodeWav, fixWavHeader } from '../src/lib/wav.js'
+import { mixdown, resample, encodeWav, fixWavHeader, decodeAny } from '../src/lib/wav.js'
 
 test('mixdown averages channels', () => {
   expect([...mixdown([new Float32Array([1, 0]), new Float32Array([0, 1])])]).toEqual([0.5, 0.5])
@@ -46,4 +46,12 @@ test('fixWavHeader fills in streamed (0xFFFFFFFF) sizes', () => {
 test('fixWavHeader leaves non-WAV data alone', () => {
   const buf = new TextEncoder().encode('{"error":1}').buffer
   expect(new Uint8Array(fixWavHeader(buf))).toEqual(new TextEncoder().encode('{"error":1}'))
+})
+
+test('decodeAny falls through to the next audio context when one cannot decode', async () => {
+  const blob = new Blob(['abc'])
+  const bad = () => ({ decodeAudioData: async () => { throw new Error('EncodingError') } })
+  const good = () => ({ decodeAudioData: async (b) => ({ got: b.byteLength }) })
+  expect(await decodeAny(blob, [bad, () => null, good])).toEqual({ got: 3 })
+  await expect(decodeAny(blob, [bad])).rejects.toThrow('EncodingError')
 })

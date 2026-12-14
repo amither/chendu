@@ -17,7 +17,7 @@ const piece = {
 }
 
 async function seed() {
-  const blob = new Blob(['r'], { type: 'audio/mp4' })
+  const blob = new Blob([new Uint8Array(2048)], { type: 'audio/mp4' })
   const id = await saveRecording({ date: '2026-11-20', subject: 'cn', pieceId: 'cn-1', round: 1, durationSec: 4, blob })
   return { id, blob, subject: 'cn', pieceId: 'cn-1' }
 }
