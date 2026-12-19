@@ -6,10 +6,13 @@ class FakeRecorder {
     this.stream = stream
     this.mimeType = opts?.mimeType ?? ''
     this.state = 'inactive'
+    this.deaf = FakeRecorder.deaf
   }
   start() { this.state = 'recording' }
+  requestData() { this.ondataavailable?.({ data: new Blob(['x']) }) }
   stop() {
     this.state = 'inactive'
+    if (this.deaf) return // iOS: stop() that never fires ondataavailable/onstop
     this.ondataavailable?.({ data: new Blob(['x']) })
     this.onstop?.()
   }
@@ -22,8 +25,9 @@ function fakeStream() {
 
 // Fresh module state per test: the recorder keeps the microphone stream at
 // module level.
-async function setup({ deny = false } = {}) {
+async function setup({ deny = false, deaf = false } = {}) {
   vi.resetModules()
+  FakeRecorder.deaf = deaf
   const streams = []
   const gum = vi.fn(async () => {
     if (deny) throw Object.assign(new Error('denied'), { name: 'NotAllowedError' })
@@ -122,4 +126,15 @@ test('stop() can be called twice and returns the same recording', async () => {
   const rec = await startRecording()
   const [a, b] = await Promise.all([rec.stop(), rec.stop()])
   expect(a).toBe(b)
+})
+
+test('a stop() that iOS never acknowledges still resolves and frees the microphone', async () => {
+  const { startRecording, streams } = await setup({ deaf: true })
+  const rec = await startRecording()
+  const p = rec.stop()
+  vi.advanceTimersByTime(1500) // the watchdog, since onstop never fires
+  const { blob } = await p
+  expect(blob.type).toBe('audio/mp4') // flushed by requestData()
+  vi.advanceTimersByTime(3 * 60 * 1000 + 1)
+  expect(live(streams[0])).toBe(false) // active reached 0, so idle release ran
 })

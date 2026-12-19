@@ -62,11 +62,20 @@ export async function startRecording() {
   }
   const chunks = []
   const started = Date.now()
+  let done = false
+  let watchdog = null
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
   rec.start()
   let result = null
+  // Called exactly once, by whichever comes first: the recorder's onstop, or
+  // the watchdog below. Decrementing `active` here is what lets the microphone
+  // be released — if this never ran, the iOS mic indicator would stay on and
+  // the next recording would wait on a promise that never resolves.
   const finish = (resolve) => {
-    active--
+    if (done) return
+    done = true
+    clearTimeout(watchdog)
+    active = Math.max(0, active - 1)
     scheduleRelease()
     resolve({
       blob: new Blob(chunks, { type: rec.mimeType }),
@@ -78,7 +87,11 @@ export async function startRecording() {
       result ??= new Promise((resolve) => {
         if (rec.state === 'inactive') return finish(resolve)
         rec.onstop = () => finish(resolve)
-        rec.stop()
+        // iOS Safari sometimes never fires onstop; flush whatever we have and
+        // don't let the recorder (or the microphone) hang if it goes silent.
+        try { rec.requestData?.() } catch { /* not all browsers support it */ }
+        try { rec.stop() } catch { return finish(resolve) }
+        watchdog = setTimeout(() => finish(resolve), 1500)
       })
       return result
     },
